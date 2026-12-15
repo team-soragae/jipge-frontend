@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* 프로토타입(jipge-prototype.html) 색: 흰 바탕, 먹색, 코랄(소라게) 주색, 바다 청록 보조, 모래색 */
+@theme {
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    sans-serif;
+  --color-ink: #1b1d22;
+  --color-mute: #646a73;
+  --color-line: #e6e2dc;
+  --color-sand: #f6f2ec;
+  --color-sand-2: #efe3cf;
+  --color-coral: #ff5a3c;
+  --color-coral-ink: #d9391c;
+  --color-coral-soft: #ffe9e3;
+  --color-sea: #1d6f80;
+  --color-sea-soft: #e2f1f3;
+  --color-ok: #1f7a4a;
+  --color-warn: #b26a00;
+  --color-bad: #c62828;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
