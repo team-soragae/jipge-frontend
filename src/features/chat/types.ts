@@ -1,0 +1,38 @@
+/** 카드 유형(테이블 정의서 Enum, 최종 목록은 Agent 인터페이스 명세 #2). */
+export type CardType =
+  | 'ConditionInputCard'
+  | 'PolicyInputCard'
+  | 'ProfileSaveConfirmCard'
+  | 'RiskReviewCard'
+  | 'RegionRecommendationCard'
+  | 'PolicyResultCard'
+  | 'NoticeListCard'
+  | 'WhatIfResultCard'
+  | 'HousingCostCompareCard'
+  | 'RiskReportCard';
+
+/** SSE card 이벤트 data, 대화 기록의 components[] 한 건. */
+export interface UiComponent {
+  componentId: string;
+  type: CardType;
+  resultId: string | null;
+  schemaVersion: number;
+  props: Record<string, unknown>;
+  fallbackText?: string;
+  supersedes?: string | null;
+  status?: 'ACTIVE' | 'SUPERSEDED';
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'USER' | 'ASSISTANT';
+  content: string;
+  status: 'COMPLETE' | 'PARTIAL';
+  components: UiComponent[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string | null;
+  lastMessageAt: string;
+}

@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { ROUTES } from '@/constants/screens';
+import { useMe } from '@/features/auth/useMe';
 import { LogoMark } from './Logo';
 
 const TOOL_LINKS = [
@@ -20,6 +21,8 @@ const chatNavClass = ({ isActive }: { isActive: boolean }) =>
 
 /** 공통 레이아웃: 헤더(로고·탭·계정) + 화면. 데스크톱 우선(NFR-010). */
 export function AppLayout() {
+  const { isMember } = useMe();
+
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)]">
       <header className="flex items-center gap-3.5 border-b border-line px-[max(2vw,16px)] py-2">
@@ -45,10 +48,10 @@ export function AppLayout() {
           ))}
         </nav>
         <Link
-          to={ROUTES.login}
+          to={isMember ? ROUTES.my : ROUTES.login}
           className="inline-flex min-h-10 items-center rounded-[10px] border border-line px-3.5 font-semibold whitespace-nowrap hover:border-mute"
         >
-          로그인
+          {isMember ? '마이페이지' : '로그인'}
         </Link>
       </header>
       <main className="min-h-0 overflow-hidden">
