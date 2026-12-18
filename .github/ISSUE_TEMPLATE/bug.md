@@ -1,7 +1,7 @@
 ---
 name: 버그 (Bug)
 about: 오류 제보 및 수정 작업
-title: "[BUG] "
+title: '[BUG] '
 ---
 
 <!--

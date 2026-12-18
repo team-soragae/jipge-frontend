@@ -31,15 +31,15 @@ npm run build        # 타입 검사 + 빌드
 
 ## 4. 코드 규칙 (코드 컨벤션 v1.0 요약)
 
-| 대상 | 규칙 | 예 |
-| --- | --- | --- |
-| 컴포넌트·파일 | PascalCase | `PolicyResultCard.tsx` |
-| 함수·변수 | camelCase | `fetchPolicyResults` |
-| Hook | `use` 접두사 | `useChatSession` |
-| 상수 | UPPER_SNAKE_CASE | `MAX_GUEST_QUESTIONS` |
-| 비컴포넌트 파일 | camelCase | `chatApi.ts` |
-| 이벤트 함수 / props | `handle` / `on` 접두사 | `handleSubmit` / `onSubmit` |
-| Boolean | `is`·`has`·`can` 접두사 | `isLoading` |
+| 대상                | 규칙                    | 예                          |
+| ------------------- | ----------------------- | --------------------------- |
+| 컴포넌트·파일       | PascalCase              | `PolicyResultCard.tsx`      |
+| 함수·변수           | camelCase               | `fetchPolicyResults`        |
+| Hook                | `use` 접두사            | `useChatSession`            |
+| 상수                | UPPER_SNAKE_CASE        | `MAX_GUEST_QUESTIONS`       |
+| 비컴포넌트 파일     | camelCase               | `chatApi.ts`                |
+| 이벤트 함수 / props | `handle` / `on` 접두사  | `handleSubmit` / `onSubmit` |
+| Boolean             | `is`·`has`·`can` 접두사 | `isLoading`                 |
 
 - 들여쓰기 공백 2칸, Prettier로 포맷한다.
 - UI 컴포넌트와 API 호출·상태 관리 로직을 분리한다. 컴포넌트는 로딩·오류·빈 결과 상태를 처리한다.

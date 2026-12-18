@@ -1,7 +1,7 @@
 ---
 name: 기능 개발 (Feature)
 about: 신규 기능 개발 작업
-title: "[FEAT] "
+title: '[FEAT] '
 ---
 
 <!--
