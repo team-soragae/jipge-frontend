@@ -1,7 +1,7 @@
 ---
 name: 작업 (Task)
 about: 설계, 기술 조사, 환경 설정, 리팩토링, 문서 작성 등
-title: "[TASK] "
+title: '[TASK] '
 ---
 
 <!--
