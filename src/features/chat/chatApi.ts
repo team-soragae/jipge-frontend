@@ -1,4 +1,5 @@
 import { http } from '@/api/client';
+import type { ChatMessage, UiComponent } from './types';
 
 /** POST /api/v1/conversations 응답(API 명세서 v2.0 · 대화). */
 export interface ConversationCreated {
@@ -31,6 +32,37 @@ export async function createTurn(
   const { data } = await http.post<TurnAccepted>(
     `/ai/v1/conversations/${encodeURIComponent(conversationId)}/turns`,
     { clientMessageId, input: { type: 'message', text } },
+  );
+  return data;
+}
+
+/** GET /api/v1/conversations/{id}/messages의 메시지 한 건. seq는 이전 기록을 이어 읽을 때 before로 쓴다. */
+export interface MessageItem {
+  id: string;
+  seq: number;
+  role: ChatMessage['role'];
+  content: string;
+  status: ChatMessage['status'];
+  components: UiComponent[];
+}
+
+/** 대화 기록 응답. messages는 오래된 것부터 온다. */
+export interface MessagesResponse {
+  messages: MessageItem[];
+  hasMore: boolean;
+}
+
+/**
+ * 대화 기록을 읽는다(Spring, 회원 전용).
+ * size는 1~100이고, 비우면 서버 기본값을 쓴다. before(seq)를 주면 그보다 오래된 기록을 읽는다.
+ */
+export async function fetchMessages(
+  conversationId: string,
+  params: { size?: number; before?: number } = {},
+): Promise<MessagesResponse> {
+  const { data } = await http.get<MessagesResponse>(
+    `/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`,
+    { params },
   );
   return data;
 }
