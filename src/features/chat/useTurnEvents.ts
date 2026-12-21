@@ -19,6 +19,20 @@ export function useTurnEvents(eventsUrl: string | null, handlers: TurnEventHandl
     const seen = new Set<string>();
 
     const listener = (event: MessageEvent<string>) => {
+      // 서버가 보낸 error 이벤트가 아니라 브라우저의 연결 오류다(data 없음).
+      // 연결 중이면 브라우저가 Last-Event-ID로 다시 붙으니 기다리고,
+      // 다시 붙지 않고 닫혔으면(404 등) 화면이 멈추지 않게 오류로 끝낸다.
+      if (typeof event.data !== 'string') {
+        if (source.readyState === EventSource.CLOSED) {
+          handlersRef.current.onError?.({
+            code: 'SSE_DISCONNECTED',
+            detail: '답변을 가져오지 못했습니다. 잠시 후 다시 시도해주세요.',
+            retryable: true,
+            partial: false,
+          });
+        }
+        return;
+      }
       if (event.lastEventId) {
         if (seen.has(event.lastEventId)) return;
         seen.add(event.lastEventId);

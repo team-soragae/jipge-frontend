@@ -21,15 +21,19 @@ const CARD_LABEL: Record<CardType, string> = {
 
 const isKnownType = (type: string): type is CardType => type in CARD_LABEL;
 
+/**
+ * M1: 카드 유형별 컴포넌트가 아직 없어 모든 카드를 fallbackText로 보여 준다.
+ * 모르는 유형도 버리지 않고 기본 카드에 fallbackText만 보여 준다(Agent 인터페이스 명세 6.2).
+ */
 export function CardRenderer({ component }: { component: UiComponent }) {
-  if (!isKnownType(component.type)) return null;
+  const label = isKnownType(component.type) ? CARD_LABEL[component.type] : '결과';
   const isSuperseded = component.status === 'SUPERSEDED';
 
   return (
     <article className="mb-3.5 rounded-2xl border border-line bg-white px-4 py-3.5">
       <div className="mb-1.5 flex items-center gap-2">
         <span className="rounded-full bg-sea-soft px-2 py-0.5 text-xs font-bold text-sea">
-          {CARD_LABEL[component.type]}
+          {label}
         </span>
         {isSuperseded && (
           <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-mute">
