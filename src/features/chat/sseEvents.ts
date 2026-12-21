@@ -1,14 +1,10 @@
-import type { UiComponent } from '@/features/chat/types';
+import type { EventStreamHandlers } from '@/hooks/useEventStream';
 
-/** SSE 이벤트 5종(D-34, API 명세서 v2.0). */
-export type StatusPhase = 'STARTED' | 'PLANNING' | 'TOOL_RUNNING' | 'WRITING';
-
-export interface TurnEventHandlers {
-  onStatus?: (data: { phase: StatusPhase; message: string }) => void;
-  onToken?: (data: { text: string }) => void;
-  onCard?: (data: UiComponent) => void;
-  onDone?: (data: { assistantMessageId: string; stateVersion: number }) => void;
-  onError?: (data: { code: string; detail: string; retryable: boolean; partial: boolean }) => void;
+/** 채팅 턴 done 이벤트 data(API 명세서 v2.0). */
+export interface TurnDone {
+  assistantMessageId: string;
+  stateVersion: number;
 }
 
-export const SSE_EVENT_TYPES = ['status', 'token', 'card', 'done', 'error'] as const;
+/** 채팅 턴 SSE 핸들러. 이벤트 형식은 useEventStream과 같다. */
+export type TurnEventHandlers = EventStreamHandlers<TurnDone>;
