@@ -18,8 +18,9 @@ export const router = createBrowserRouter([
     children: [
       { path: ROUTES.main, element: <MainPage /> },
       { path: ROUTES.onboarding, element: <OnboardingPage /> },
-      { path: ROUTES.chat, element: <ChatPage /> },
-      { path: `${ROUTES.chat}/:conversationId`, element: <ChatPage /> },
+      // /chat과 /chat/{id}를 한 route로 둔다. 첫 질문 뒤 주소를 바꿔도 ChatPage가 다시 마운트되지 않아
+      // 답변을 받던 SSE 상태가 유지된다.
+      { path: `${ROUTES.chat}/:conversationId?`, element: <ChatPage /> },
       { path: ROUTES.consent, element: <ConsentPage /> },
       { path: ROUTES.login, element: <LoginPage /> },
       { path: ROUTES.risk, element: <RiskPage /> },
