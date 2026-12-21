@@ -1,17 +1,25 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Box } from '@/components/ui/Box';
 import { Button } from '@/components/ui/Button';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { Field, Select, TextInput } from '@/components/ui/Field';
-import { DevNotice } from '@/components/ui/Notice';
+import { MockNotice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { toNumber, toText } from '@/features/tools/formValues';
+import { createToolRun } from '@/features/tools/toolsApi';
+import { ToolRunResult } from '@/features/tools/ToolRunResult';
+import { useToolRun } from '@/features/tools/useToolRun';
 
 /** 선호 조건 5종(D-28) */
 const PREFERENCES = ['통근', '안전', '편의시설', '공원', '비용'] as const;
 const BUILDING_TYPES = ['아파트', '연립·다세대', '오피스텔', '단독·다가구'];
 const AREA_BANDS = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60㎡ 초과'];
-const RENT_TYPES = ['전세·월세 모두', '전세만', '월세만'];
+/** 거래 유형 → Tool 입력 rent_types(RentType: JEONSE, MONTHLY) */
+const RENT_TYPES = [
+  { label: '전세·월세 모두', value: 'JEONSE,MONTHLY' },
+  { label: '전세만', value: 'JEONSE' },
+  { label: '월세만', value: 'MONTHLY' },
+];
 
 /**
  * S10 주거유형·지역추천: 서울 법정동 상위 5곳 + 전세/월세 유리 안내(REQ-024·029)
@@ -19,9 +27,30 @@ const RENT_TYPES = ['전세·월세 모두', '전세만', '월세만'];
  */
 export function RegionPage() {
   const [priority, setPriority] = useState<string[]>(['통근']);
+  const run = useToolRun();
 
   const handleTogglePreference = (pref: string) =>
     setPriority((prev) => (prev.includes(pref) ? prev.filter((p) => p !== pref) : [...prev, pref]));
+
+  /**
+   * recommend_regions 실행. 입력 이름은 Tool 입력 명세의 state 경로(camelCase)를 따른다.
+   * 주택 유형·면적·선호 조건의 enum 값은 아직 정해지지 않아 화면 문구를 그대로 보낸다[확인].
+   */
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (run.isRunning) return;
+    const form = new FormData(e.currentTarget);
+    const input = {
+      workAddress: toText(form.get('workAddress')),
+      maxDepositKrw: toNumber(form.get('maxDepositKrw')),
+      maxMonthlyRentKrw: toNumber(form.get('maxMonthlyRentKrw')),
+      rentTypes: String(form.get('rentTypes') ?? '').split(','),
+      buildingTypes: [form.get('buildingType')],
+      areaBand: form.get('areaBand'),
+      priorities: priority,
+    };
+    void run.start(() => createToolRun('recommend_regions', input));
+  };
 
   return (
     <PageContainer>
@@ -29,40 +58,40 @@ export function RegionPage() {
         title="나에게 맞는 동네와 주거유형"
         description="예산과 직장, 중요한 순서로 서울 동네를 좁혀요."
       />
-      <DevNotice>
-        서버 연결 전: 추천(POST /ai/v1/tools/recommend_regions/runs)은 AI 서버 연동 후 붙여요.
-      </DevNotice>
+      <MockNotice />
       <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">
-          <form className="grid gap-3" onSubmit={(e) => e.preventDefault()}>
+          <form className="grid gap-3" onSubmit={handleSubmit}>
             <div className="grid grid-cols-2 gap-3">
               <Field label="보증금 상한(원)">
-                <TextInput inputMode="numeric" placeholder="예: 30,000,000" />
+                <TextInput name="maxDepositKrw" inputMode="numeric" placeholder="예: 30,000,000" />
               </Field>
               <Field label="월 주거비 상한(원)">
-                <TextInput inputMode="numeric" placeholder="월세+관리비" />
+                <TextInput name="maxMonthlyRentKrw" inputMode="numeric" placeholder="월세+관리비" />
               </Field>
             </div>
             <Field label="직장 위치">
-              <TextInput placeholder="예: 강남역" />
+              <TextInput name="workAddress" placeholder="예: 강남역" />
             </Field>
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <Field label="거래 유형">
-                <Select>
+                <Select name="rentTypes">
                   {RENT_TYPES.map((t) => (
-                    <option key={t}>{t}</option>
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
                   ))}
                 </Select>
               </Field>
               <Field label="주택 유형">
-                <Select>
+                <Select name="buildingType">
                   {BUILDING_TYPES.map((t) => (
                     <option key={t}>{t}</option>
                   ))}
                 </Select>
               </Field>
               <Field label="전용면적">
-                <Select defaultValue="20~40㎡">
+                <Select name="areaBand" defaultValue="20~40㎡">
                   {AREA_BANDS.map((a) => (
                     <option key={a}>{a}</option>
                   ))}
@@ -95,13 +124,13 @@ export function RegionPage() {
                 })}
               </div>
             </fieldset>
-            <Button type="submit" variant="primary">
-              동네 추천받기
+            <Button type="submit" variant="primary" disabled={run.isRunning}>
+              {run.isRunning ? '추천하고 있어요' : '동네 추천받기'}
             </Button>
           </form>
         </Box>
         <div className="grid gap-4">
-          <EmptyState>조건을 넣으면 추천 동네 5곳과 전세·월세 비교가 나와요</EmptyState>
+          <ToolRunResult {...run} idle="조건을 넣으면 추천 동네 5곳과 전세·월세 비교가 나와요" />
           <p className="m-0 text-xs text-mute">
             시세: 법정동 × 주택 유형 × 면적별 최근 2년 실거래 중앙값(관리비 미포함 시세) · 대출
             미포함 · 전환율은 한국은행 정기예금 금리와 비교

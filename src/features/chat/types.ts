@@ -29,6 +29,10 @@ export interface ChatMessage {
   content: string;
   status: 'COMPLETE' | 'PARTIAL';
   components: UiComponent[];
+  /** 화면 전용: 답변을 받는 중 보여 줄 SSE status 문구 */
+  progressText?: string;
+  /** 화면 전용: 턴 실패 시 보여 줄 오류 문구(SSE error.detail 또는 HTTP 오류 detail) */
+  errorText?: string;
 }
 
 export interface ConversationSummary {
