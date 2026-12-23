@@ -40,3 +40,6 @@ export interface ConversationSummary {
   title: string | null;
   lastMessageAt: string;
 }
+
+/** 거래 유형(상태 설계서 3.2 conditions.housing.rentTypes, REQ-029). 지금 사는 집의 lease.tenureType과는 다른 값이다. */
+export type RentType = 'JEONSE' | 'MONTHLY';

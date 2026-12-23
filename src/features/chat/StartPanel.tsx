@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Field, Select, TextInput } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
+import { RENT_TYPE_OPTIONS } from './conditions';
 import { START_QUESTIONS } from './constants';
+import type { RentType } from './types';
 
 const BUILDING_TYPES = ['아파트', '연립·다세대', '오피스텔', '단독·다가구'];
 const AREA_BANDS = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60㎡ 초과'];
@@ -8,8 +11,22 @@ const AREA_BANDS = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60㎡ 초과'];
 /**
  * 새 대화 시작 화면: 기능 소개 + 조건 입력 카드(REQ-011).
  * 입력 없이 건너뛸 수 있고, 회원은 프로필 값을 미리 채운다.
+ * 거래 유형은 여러 개 고를 수 있고 기본 선택은 없다. 제출할 때 toRentTypes로 conditions.housing.rentTypes를 만든다.
  */
-export function StartPanel({ onAsk }: { onAsk: (question: string) => void }) {
+interface StartPanelProps {
+  onAsk: (question: string) => void;
+  /** 회원 프리필: state.conditions.housing.rentTypes. 처음 그릴 때만 반영한다. */
+  initialRentTypes?: RentType[] | null;
+}
+
+export function StartPanel({ onAsk, initialRentTypes = null }: StartPanelProps) {
+  const [rentTypes, setRentTypes] = useState<RentType[]>(initialRentTypes ?? []);
+
+  const handleToggleRentType = (value: RentType) =>
+    setRentTypes((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value],
+    );
+
   return (
     <div className="mx-auto max-w-[720px]">
       <div className="mb-5 rounded-2xl bg-sand px-4 py-3">
@@ -31,6 +48,31 @@ export function StartPanel({ onAsk }: { onAsk: (question: string) => void }) {
           <Field label="희망 지역">
             <TextInput placeholder="예: 서울 마포구" />
           </Field>
+          <fieldset className="col-span-2 m-0 border-0 p-0 max-sm:col-span-1">
+            <legend className="mb-1 text-[13px] font-semibold text-mute">
+              거래 유형 <span className="font-normal">(여러 개 선택 가능)</span>
+            </legend>
+            <div className="flex flex-wrap gap-1.5">
+              {RENT_TYPE_OPTIONS.map(({ label, value }) => {
+                const isSelected = rentTypes.includes(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleToggleRentType(value)}
+                    className={`min-h-9 rounded-full border px-3 text-sm ${
+                      isSelected
+                        ? 'border-coral bg-coral-soft font-bold text-coral-ink'
+                        : 'border-line bg-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <Field label="주택 유형">
             <Select defaultValue="">
               <option value="">선택 안 함</option>
