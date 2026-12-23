@@ -9,6 +9,7 @@ export const ROUTES = {
   policy: '/policy', // S09
   region: '/region', // S10
   my: '/me', // S11
+  terms: '/terms', // 약관 본문(/terms/service, /terms/privacy). 서버 약관의 contentUrl 경로
 } as const;
 
 export const MAX_GUEST_QUESTIONS = 10;
