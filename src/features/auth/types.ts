@@ -19,8 +19,8 @@ export interface GuestSession {
   expiresAt: string;
 }
 
-/** 약관 유형. 민감정보(SENSITIVE, 선택)는 소득·자산 저장 기능과 함께 추가된다. */
-export type TermsType = 'SERVICE' | 'PRIVACY' | 'AGE_14';
+/** 약관 유형. 민감정보(SENSITIVE, 선택)는 동의 화면(S04)이 아니라 소득·자산을 처음 저장할 때 받는다(D-18). */
+export type TermsType = 'SERVICE' | 'PRIVACY' | 'AGE_14' | 'SENSITIVE';
 
 /** GET /api/v1/terms 항목. 유형별로 지금 시행 중인 버전이다. */
 export interface Terms {

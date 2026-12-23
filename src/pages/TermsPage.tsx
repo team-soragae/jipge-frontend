@@ -3,10 +3,11 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { Box } from '@/components/ui/Box';
 import { ROUTES } from '@/constants/screens';
 
-/** 약관 본문 경로별 제목. 서버 약관의 contentUrl(/terms/service, /terms/privacy)과 맞춘다(테이블 정의서 terms). */
+/** 약관 본문 경로별 제목. 서버 약관의 contentUrl(/terms/service, /terms/privacy, 민감정보 /terms/sensitive)과 맞춘다(테이블 정의서 terms). */
 const TERMS_TITLE: Record<string, string> = {
   service: '이용약관',
   privacy: '개인정보 수집·이용 동의',
+  sensitive: '민감정보(소득·자산) 수집·이용 동의',
 };
 
 /**

@@ -42,3 +42,21 @@ export async function submitConsents(agreements: Agreement[]): Promise<ConsentRe
   const { data } = await http.post<ConsentResult>('/api/v1/me/consents', { agreements });
   return data;
 }
+
+/** 닉네임 수정, 온보딩 완료 표시(REQ-005). */
+export async function updateMe(changes: {
+  nickname?: string;
+  onboardingCompleted?: boolean;
+}): Promise<void> {
+  await http.patch('/api/v1/me', changes);
+}
+
+/** 탈퇴: 회원 데이터를 즉시 삭제하고 쿠키를 지운다(REQ-006, D-13). */
+export async function deleteMe(): Promise<void> {
+  await http.delete('/api/v1/me');
+}
+
+/** 선택 동의(민감정보) 철회. 철회하면 소득·자산이 삭제된다(REQ-008). */
+export async function revokeConsent(termsId: number): Promise<void> {
+  await http.delete(`/api/v1/me/consents/${termsId}`);
+}
