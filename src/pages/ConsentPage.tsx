@@ -15,6 +15,7 @@ const TERMS_LABEL: Record<TermsType, string> = {
   SERVICE: '이용약관 동의',
   PRIVACY: '개인정보 수집·이용 동의',
   AGE_14: '만 14세 이상입니다',
+  SENSITIVE: '민감정보(소득·자산) 수집·이용 동의',
 };
 
 /** 정책정의서 13절 문구 */
@@ -38,7 +39,8 @@ export function ConsentPage() {
   const [isUnder14, setIsUnder14] = useState(false);
 
   const termsQuery = useQuery({ queryKey: ['terms'], queryFn: fetchTerms });
-  const terms = termsQuery.data ?? [];
+  // 민감정보 동의는 여기서 받지 않고 소득·자산을 처음 저장할 때 받는다(D-18, 화면설계서 4.2).
+  const terms = (termsQuery.data ?? []).filter((t) => t.type !== 'SENSITIVE');
   const requiredTerms = terms.filter((t) => t.required);
   const allAgreed = terms.length > 0 && terms.every((t) => agreed[t.id]);
   const requiredAgreed = requiredTerms.length > 0 && requiredTerms.every((t) => agreed[t.id]);

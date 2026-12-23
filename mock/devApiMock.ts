@@ -7,6 +7,8 @@ import type { Plugin } from 'vite';
  * - POST /ai/v1/tools/{tool}/runs, GET /ai/v1/runs/{runId}/events (실행 SSE)
  * - GET /api/v1/results/{resultId} (목업이 만든 결과만. 나머지는 실제 서버로 넘긴다)
  * - /ai/v1/documents… (등기부 업로드·추출값·분석 진행·취소)
+ * - 회원 프로필(#7): GET·PUT /api/v1/me/profile, DELETE …/financial, PATCH·DELETE /api/v1/me,
+ *   민감정보 약관(GET /api/v1/terms에 SENSITIVE 추가, 동의·철회). 백엔드 #14·#15·#16 전까지
  * 채팅(대화·턴·턴 SSE)은 건드리지 않고 실제 서버(Vite 프록시)로 간다.
  * 데이터는 모두 합성 값이다(common.md 6절).
  */
@@ -112,6 +114,133 @@ const REGISTRY = {
   issuedDateWarning: false,
 };
 
+/** 회원 프로필 목업 상태(서버를 다시 켜면 처음으로 돌아간다). 값은 합성 값이다. */
+const SENSITIVE_TERMS_ID = 4;
+const profile = {
+  version: 0,
+  regionCode: null as string | null,
+  regionName: null as string | null,
+  depositMax: null as number | null,
+  monthlyRentMax: null as number | null,
+  maintenanceFeeMax: null as number | null,
+  birthYear: null as number | null,
+  residenceCode: null as string | null,
+  residenceName: null as string | null,
+  householdSize: null as number | null,
+  income: null as number | null,
+  assets: null as number | null,
+  ownsHouse: null as boolean | null,
+  isHouseholdHead: null as boolean | null,
+  maritalStatus: null as string | null,
+  carValue: null as number | null,
+  sensitiveConsent: false,
+};
+type ProfileKey = keyof typeof profile;
+const PROFILE_INPUT_KEYS: ProfileKey[] = [
+  'regionCode',
+  'depositMax',
+  'monthlyRentMax',
+  'maintenanceFeeMax',
+  'birthYear',
+  'residenceCode',
+  'householdSize',
+  'income',
+  'assets',
+  'ownsHouse',
+  'isHouseholdHead',
+  'maritalStatus',
+  'carValue',
+];
+
+/** 백엔드 V3 초기 약관(1~3) + 아직 없는 민감정보 약관(4) */
+const TERMS = [
+  { id: 1, type: 'SERVICE', version: '1.0', required: true, contentUrl: '/terms/service' },
+  { id: 2, type: 'PRIVACY', version: '1.0', required: true, contentUrl: '/terms/privacy' },
+  { id: 3, type: 'AGE_14', version: '1.0', required: true, contentUrl: null },
+  {
+    id: SENSITIVE_TERMS_ID,
+    type: 'SENSITIVE',
+    version: '1.0',
+    required: false,
+    contentUrl: '/terms/sensitive',
+  },
+];
+
+async function handleProfile(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+  method: string,
+): Promise<boolean> {
+  if (path === '/api/v1/terms' && method === 'GET') return (sendJson(res, 200, TERMS), true);
+
+  if (path === '/api/v1/me/profile') {
+    if (method === 'GET') return (sendJson(res, 200, profile), true);
+    if (method === 'PUT') {
+      const body = JSON.parse((await readBody(req)) || '{}') as Record<string, unknown>;
+      if (body.expectedVersion !== profile.version) {
+        sendProblem(
+          res,
+          409,
+          'PROFILE_VERSION_CONFLICT',
+          '프로필이 방금 바뀌었어요. 다시 불러올게요.',
+        );
+        return true;
+      }
+      const touchesMoney = body.income != null || body.assets != null;
+      if (touchesMoney && !profile.sensitiveConsent) {
+        sendProblem(
+          res,
+          403,
+          'SENSITIVE_CONSENT_REQUIRED',
+          '동의해야 소득·자산 정보를 저장할 수 있어요.',
+        );
+        return true;
+      }
+      for (const key of PROFILE_INPUT_KEYS) {
+        if (key in body) Object.assign(profile, { [key]: body[key] ?? null });
+      }
+      // regionName·residenceName은 서버가 채운다. 목업은 비워 두고 화면이 코드로 이름을 찾는다.
+      profile.version += 1;
+      return (sendJson(res, 200, { version: profile.version }), true);
+    }
+  }
+
+  if (path === '/api/v1/me/profile/financial' && method === 'DELETE') {
+    profile.income = null;
+    profile.assets = null;
+    return (sendJson(res, 204), true);
+  }
+
+  // 온보딩 완료 표시·닉네임 수정. 목업이라 GET /api/v1/me(실제 서버)에는 반영되지 않는다.
+  if (path === '/api/v1/me' && method === 'PATCH') {
+    await readBody(req);
+    return (sendJson(res, 200, {}), true);
+  }
+  // 탈퇴. 목업이라 실제 서버 세션은 남는다(화면 흐름만 확인).
+  if (path === '/api/v1/me' && method === 'DELETE') return (sendJson(res, 204), true);
+
+  // 민감정보 동의만 목업이 받는다. 필수 약관 동의는 실제 서버로 넘긴다.
+  if (path === '/api/v1/me/consents' && method === 'POST') {
+    const raw = await readBody(req);
+    const body = JSON.parse(raw || '{}') as { agreements?: { termsId: number; agreed: boolean }[] };
+    const agreements = body.agreements ?? [];
+    if (agreements.length && agreements.every((a) => a.termsId === SENSITIVE_TERMS_ID)) {
+      profile.sensitiveConsent = agreements[0].agreed;
+      return (sendJson(res, 200, { memberStatus: 'ACTIVE' }), true);
+    }
+    // 본문을 이미 읽었으므로 실제 서버로 넘길 수 없다. 목업 모드의 필수 동의는 성공으로 본다.
+    return (sendJson(res, 200, { memberStatus: 'ACTIVE' }), true);
+  }
+  if (path === `/api/v1/me/consents/${SENSITIVE_TERMS_ID}` && method === 'DELETE') {
+    profile.sensitiveConsent = false;
+    profile.income = null;
+    profile.assets = null;
+    return (sendJson(res, 204), true);
+  }
+  return false;
+}
+
 function sendJson(res: ServerResponse, status: number, body?: unknown) {
   res.statusCode = status;
   if (body === undefined) return res.end();
@@ -194,6 +323,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   const method = req.method ?? 'GET';
   let m: RegExpMatchArray | null;
 
+  if (await handleProfile(req, res, path, method)) return;
+
   if (method === 'POST' && (m = path.match(/^\/ai\/v1\/tools\/([^/]+)\/runs$/))) {
     const tool = m[1] as TabTool;
     if (!TAB_TOOLS.includes(tool)) return sendProblem(res, 404, 'NOT_FOUND', '없는 기능입니다.');
@@ -255,7 +386,9 @@ export function devApiMock(): Plugin {
           sendProblem(res, 500, 'MOCK_FAILED', '목업 처리 중 오류가 났습니다.');
         });
       });
-      server.config.logger.info('  [mock] 탭 실행·결과 조회·등기부 API 목업이 켜졌어요 (M1)');
+      server.config.logger.info(
+        '  [mock] 탭 실행·결과 조회·등기부·회원 프로필 API 목업이 켜졌어요',
+      );
     },
   };
 }

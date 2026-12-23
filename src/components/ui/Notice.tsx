@@ -14,7 +14,7 @@ export function MockNotice() {
   if (import.meta.env.MODE !== 'mock') return null;
   return (
     <DevNotice>
-      목업 모드: 탭 실행·결과 조회·등기부 API는 프론트 목업이 명세 형식으로 응답해요(M1).
+      목업 모드: 탭 실행·결과 조회·등기부·회원 프로필 API는 프론트 목업이 명세 형식으로 응답해요.
     </DevNotice>
   );
 }
