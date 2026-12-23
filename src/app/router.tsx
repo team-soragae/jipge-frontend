@@ -11,6 +11,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage';
 import { PolicyPage } from '@/pages/PolicyPage';
 import { RegionPage } from '@/pages/RegionPage';
 import { RiskPage } from '@/pages/RiskPage';
+import { TermsPage } from '@/pages/TermsPage';
 
 export const router = createBrowserRouter([
   {
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.policy, element: <PolicyPage /> },
       { path: ROUTES.region, element: <RegionPage /> },
       { path: ROUTES.my, element: <MyPage /> },
+      { path: `${ROUTES.terms}/:type`, element: <TermsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

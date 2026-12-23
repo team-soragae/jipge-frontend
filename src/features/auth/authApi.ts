@@ -1,5 +1,5 @@
 import { http } from '@/api/client';
-import type { GuestSession, Me } from './types';
+import type { Agreement, ConsentResult, GuestSession, Me, Terms } from './types';
 
 export const GOOGLE_LOGIN_PATH = '/api/v1/auth/oauth2/google';
 
@@ -26,4 +26,19 @@ export async function issueCsrfToken(): Promise<void> {
 
 export async function logout(): Promise<void> {
   await http.post('/api/v1/auth/logout');
+}
+
+/** 지금 시행 중인 약관 목록(로그인 없이 볼 수 있음, REQ-061). */
+export async function fetchTerms(): Promise<Terms[]> {
+  const { data } = await http.get<Terms[]>('/api/v1/terms');
+  return data;
+}
+
+/**
+ * 약관 동의. 필수 3개에 모두 동의하면 ACTIVE가 되고 세션 쿠키가 다시 발급된다.
+ * 만 14세 이상 확인에 agreed=false를 보내면 403 UNDER_14(가입 취소, 회원 삭제).
+ */
+export async function submitConsents(agreements: Agreement[]): Promise<ConsentResult> {
+  const { data } = await http.post<ConsentResult>('/api/v1/me/consents', { agreements });
+  return data;
 }

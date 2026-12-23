@@ -1,5 +1,8 @@
-import { useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
 import { googleLoginUrl } from '@/features/auth/authApi';
+import { safeReturnTo, saveReturnTo } from '@/features/auth/returnTo';
+import { useMe } from '@/features/auth/useMe';
+import { ROUTES } from '@/constants/screens';
 import { Box } from '@/components/ui/Box';
 import { PageContainer } from '@/components/layout/PageContainer';
 
@@ -9,11 +12,18 @@ const OAUTH_ERROR_MESSAGE: Record<string, string> = {
   OAUTH_FAILED: '로그인하지 못했어요. 잠시 후 다시 시도해주세요.',
 };
 
-/** S06 로그인: 구글 로그인 버튼(REQ-002). 처음이면 자동 가입 후 동의 화면(S04)으로 간다(REQ-001). */
+/**
+ * S06 로그인: 구글 로그인 버튼(REQ-002). 처음이면 자동 가입 후 동의 화면(S04)으로 간다(REQ-001).
+ * 화면설계서 4.1: 버튼을 누르면 returnTo를 sessionStorage에 보관하고, 이미 로그인한 회원은 S01로 보낸다.
+ */
 export function LoginPage() {
   const [params] = useSearchParams();
+  const { isMember } = useMe();
   const error = params.get('error');
-  const returnTo = params.get('returnTo') ?? undefined;
+  // 같은 사이트 경로만 넘긴다(/로 시작, //는 제외).
+  const returnTo = safeReturnTo(params.get('returnTo')) ?? undefined;
+
+  if (isMember) return <Navigate to={ROUTES.main} replace />;
 
   return (
     <PageContainer>
@@ -33,6 +43,7 @@ export function LoginPage() {
         {/* OAuth는 서버 리다이렉트라 a 태그로 이동한다. */}
         <a
           href={googleLoginUrl(returnTo)}
+          onClick={() => saveReturnTo(returnTo)}
           className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white font-bold hover:border-mute"
         >
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -55,7 +66,10 @@ export function LoginPage() {
           </svg>
           Google로 계속하기
         </a>
-        <p className="mt-4 mb-0 text-[13px] text-mute">
+        <p className="mt-4 mb-1 text-[13px] text-mute">
+          처음 로그인하면 약관에 동의한 뒤 가입이 완료돼요.
+        </p>
+        <p className="m-0 text-[13px] text-mute">
           로그인 없이도 대화는 할 수 있어요(비회원 질문 10회, 24시간 유지).
         </p>
       </Box>
