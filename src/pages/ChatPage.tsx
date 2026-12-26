@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { ChatMessage } from '@/features/chat/types';
+import type { ChatMessage, RetryPlan, StartConditions, TurnInput } from '@/features/chat/types';
+import { SSE_DISCONNECTED } from '@/hooks/useEventStream';
+import {
+  EMPTY_PREFILL,
+  describeConditions,
+  prefillFromState,
+  type StartPrefill,
+} from '@/features/chat/conditions';
 import type { TurnEventHandlers } from '@/features/chat/sseEvents';
 import { errorMessage, toProblem } from '@/api/client';
 import { Button } from '@/components/ui/Button';
@@ -24,6 +31,7 @@ const chatPath = (conversationId: string) => `${ROUTES.chat}/${encodeURIComponen
  * → useTurnEvents(eventsUrl)로 status·token·card·done·error를 답변 말풍선에 반영한다.
  * 대화가 만들어지면 주소를 /chat/{id}로 바꾸고, 그 주소로 직접 들어오거나 새로고침하면
  * GET /api/v1/conversations/{id}/messages로 기록을 다시 불러온다(회원만).
+ * 새 대화 시작 화면: 회원은 대화를 먼저 만들어 state.conditions로 카드를 채우고, 카드 제출은 onboarding 턴으로 보낸다(#9).
  * 대화 목록·핀은 다음 단계(frontend #8)에서 붙인다.
  */
 export function ChatPage() {
@@ -37,6 +45,10 @@ export function ChatPage() {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  /** 조건 버전. onboarding 턴의 expectedStateVersion으로 보내고, done을 받으면 갱신한다. */
+  const [stateVersion, setStateVersion] = useState<number | null>(null);
+  /** 새 대화 시작 카드의 처음 값(회원 프리필). null이면 아직 준비 중이다. */
+  const [prefill, setPrefill] = useState<StartPrefill | null>(EMPTY_PREFILL);
   const isBusy = pendingId !== null || isHistoryLoading;
 
   /**
@@ -46,6 +58,8 @@ export function ChatPage() {
   const shownIdRef = useRef<string | null>(null);
   /** 기록 조회 순번. 응답이 오기 전에 화면이 바뀌면 늦게 온 응답을 버린다. */
   const loadSeqRef = useRef(0);
+  /** 지금 진행 중인 턴의 입력. SSE error가 오면 "다시 시도" 방법을 만들 때 쓴다. */
+  const turnRef = useRef<{ buildInput: (version: number) => TurnInput } | null>(null);
 
   /** 지금 답변을 받는 AI 말풍선 하나만 고친다. */
   const updatePending = (id: string | null, update: (m: ChatMessage) => ChatMessage) => {
@@ -68,16 +82,27 @@ export function ChatPage() {
           ? m
           : { ...m, components: [...m.components, card] },
       ),
-    onDone: () => {
+    onDone: (data) => {
       updatePending(pendingId, (m) => ({ ...m, progressText: '', status: 'COMPLETE' }));
+      setStateVersion(data.stateVersion);
       finishTurn();
     },
     onError: (data) => {
+      const turn = turnRef.current;
+      let retry: RetryPlan | undefined;
+      if (data.retryable && turn) {
+        // 연결만 끊겼으면 같은 스트림을 다시 구독하고, 서버가 턴을 실패로 끝냈으면 새 턴으로 보낸다.
+        retry =
+          data.code === SSE_DISCONNECTED.code && eventsUrl
+            ? { kind: 'resubscribe', eventsUrl }
+            : { kind: 'send', clientMessageId: crypto.randomUUID(), buildInput: turn.buildInput };
+      }
       updatePending(pendingId, (m) => ({
         ...m,
         progressText: '',
         status: 'PARTIAL',
         errorText: data.detail,
+        retry,
       }));
       finishTurn();
     },
@@ -91,9 +116,33 @@ export function ChatPage() {
     shownIdRef.current = null;
     setMessages([]);
     setConversationId(null);
+    setStateVersion(null);
+    setPrefill(EMPTY_PREFILL);
     finishTurn();
     setIsHistoryLoading(false);
   };
+
+  /**
+   * 회원 프리필: 새 대화 시작 화면에서 대화를 먼저 만들고 응답의 state.conditions로 카드를 채운다
+   * (화면설계서 4.4.2, 상태 설계서 2절). 주소는 첫 턴을 보낼 때 바꾼다.
+   * 비회원은 프로필이 없어 빈 카드로 두고, 대화는 첫 턴 때 만든다.
+   */
+  useEffect(() => {
+    if (routeId !== null || conversationId !== null || isMeLoading || !isMember) return;
+    const seq = ++loadSeqRef.current;
+    setPrefill(null);
+    createConversation()
+      .then((created) => {
+        if (seq !== loadSeqRef.current) return;
+        setConversationId(created.conversationId);
+        setStateVersion(created.stateVersion);
+        setPrefill(prefillFromState(created.state));
+      })
+      .catch(() => {
+        // 빈 카드로 둔다. 제출할 때 대화를 다시 만든다.
+        if (seq === loadSeqRef.current) setPrefill(EMPTY_PREFILL);
+      });
+  }, [routeId, conversationId, isMeLoading, isMember]);
 
   // 주소의 대화 id가 화면과 다를 때(직접 진입·새로고침·다른 대화 주소로 이동)만 기록을 불러온다.
   useEffect(() => {
@@ -145,14 +194,17 @@ export function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, isMeLoading, isMember]);
 
-  const handleAsk = async (question: string) => {
-    const text = question.trim();
-    if (!text || isBusy) return;
+  /**
+   * 턴 하나를 보낸다. 내 말풍선(userText)과 빈 AI 말풍선을 먼저 그린 뒤 접수한다.
+   * buildInput은 대화를 만든 뒤 부른다(onboarding은 그 대화의 stateVersion이 필요하다).
+   */
+  const sendTurn = (userText: string, buildInput: (version: number) => TurnInput) => {
+    if (isBusy) return;
 
     const assistantId = nextId('msg');
     setMessages((prev) => [
       ...prev,
-      { id: nextId('msg'), role: 'USER', content: text, status: 'COMPLETE', components: [] },
+      { id: nextId('msg'), role: 'USER', content: userText, status: 'COMPLETE', components: [] },
       {
         id: assistantId,
         role: 'ASSISTANT',
@@ -164,34 +216,92 @@ export function ChatPage() {
     ]);
     setDraft('');
     setHistoryError(null);
+    void acceptTurn(assistantId, crypto.randomUUID(), buildInput);
+  };
+
+  /** AI 말풍선 assistantId에 대해 턴을 접수하고 SSE 구독을 시작한다. 대화가 없으면 먼저 만든다. */
+  const acceptTurn = async (
+    assistantId: string,
+    clientMessageId: string,
+    buildInput: (version: number) => TurnInput,
+  ) => {
     setPendingId(assistantId);
+    turnRef.current = { buildInput };
 
     try {
       let id = conversationId;
+      // 대화를 처음 만들었거나 프리필로 미리 만든 대화면 0. 기록에서 연 대화는 done 전까지 모른다.
+      let version = stateVersion ?? 0;
       if (!id) {
-        id = (await createConversation()).conversationId;
+        // 프리필용으로 만들던 대화 응답이 늦게 오면 버린다(이 턴의 대화가 따로 생긴다).
+        loadSeqRef.current += 1;
+        const created = await createConversation();
+        id = created.conversationId;
+        version = created.stateVersion;
+        setConversationId(id);
+        setStateVersion(version);
+      }
+      if (routeId !== id) {
         // 주소를 바꾸기 전에 화면 id를 먼저 맞춘다. 그래야 기록 조회가 다시 돌지 않는다.
         shownIdRef.current = id;
-        setConversationId(id);
         // 새로고침해도 같은 대화가 열리게 주소에 남긴다. 뒤로가기 기록은 쌓지 않는다.
         void navigate(chatPath(id), { replace: true });
       }
-      const turn = await createTurn(id, crypto.randomUUID(), text);
+      const turn = await createTurn(id, clientMessageId, buildInput(version));
       setEventsUrl(turn.eventsUrl);
     } catch (error) {
+      // 응답이 없으면(네트워크) 다시 시도할 수 있다. 같은 clientMessageId로 보내면 턴이 두 번 생기지 않는다.
+      const problem = toProblem(error);
+      const isRetryable = problem ? problem.retryable : true;
       updatePending(assistantId, (m) => ({
         ...m,
         progressText: '',
         status: 'PARTIAL',
         errorText: errorMessage(error),
+        retry: isRetryable ? { kind: 'send', clientMessageId, buildInput } : undefined,
       }));
       setPendingId(null);
     }
   };
 
+  /** "다시 시도": 실패한 AI 말풍선을 비우고(받은 카드는 둔다) 같은 자리에서 다시 받는다. */
+  const handleRetry = (message: ChatMessage) => {
+    const { retry } = message;
+    if (!retry || isBusy) return;
+    updatePending(message.id, (m) => ({
+      ...m,
+      content: '',
+      status: 'COMPLETE',
+      errorText: undefined,
+      retry: undefined,
+      progressText: '다시 시도하고 있어요.',
+    }));
+    if (retry.kind === 'resubscribe') {
+      setPendingId(message.id);
+      setEventsUrl(retry.eventsUrl);
+    } else {
+      void acceptTurn(message.id, retry.clientMessageId, retry.buildInput);
+    }
+  };
+
+  const handleAsk = (question: string) => {
+    const text = question.trim();
+    if (!text) return;
+    sendTurn(text, () => ({ type: 'message', text }));
+  };
+
+  /** 새 대화 시작 카드 제출(Agent 인터페이스 명세 3.2·6.3). */
+  const handleStart = (conditions: StartConditions) => {
+    sendTurn(describeConditions(conditions), (expectedStateVersion) => ({
+      type: 'onboarding',
+      conditions,
+      expectedStateVersion,
+    }));
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void handleAsk(draft);
+    handleAsk(draft);
   };
 
   const handleNewChat = () => {
@@ -231,9 +341,18 @@ export function ChatPage() {
           {isHistoryLoading ? (
             <p className="mx-auto max-w-[720px] text-sm text-mute">지난 대화를 불러오고 있어요.</p>
           ) : messages.length ? (
-            <MessageList messages={messages} />
+            <MessageList messages={messages} onRetry={isBusy ? undefined : handleRetry} />
+          ) : prefill === null ? (
+            <p className="mx-auto max-w-[720px] text-sm text-mute">새 대화를 준비하고 있어요.</p>
           ) : (
-            <StartPanel onAsk={(q) => void handleAsk(q)} />
+            <StartPanel
+              // 프리필이 바뀌면(새 대화) 카드를 처음 값으로 다시 그린다.
+              key={conversationId ?? 'new'}
+              onAsk={handleAsk}
+              onStart={handleStart}
+              prefill={prefill}
+              isBusy={isBusy}
+            />
           )}
         </div>
         <form
