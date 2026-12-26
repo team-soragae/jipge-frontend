@@ -10,8 +10,10 @@ export function googleLoginUrl(returnTo?: string): string {
     : GOOGLE_LOGIN_PATH;
 }
 
+export const ME_PATH = '/api/v1/me';
+
 export async function fetchMe(): Promise<Me> {
-  const { data } = await http.get<Me>('/api/v1/me');
+  const { data } = await http.get<Me>(ME_PATH);
   return data;
 }
 
