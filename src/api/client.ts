@@ -16,10 +16,21 @@ export const http = axios.create({
 
 /** 서버 오류를 Problem Details 형태로 꺼낸다. 형식이 다르면 null. */
 export function toProblem(error: unknown): ProblemDetails | null {
-  if (!(error instanceof AxiosError)) return null;
-  const data = error.response?.data as Partial<ProblemDetails> | undefined;
+  if (!(error instanceof AxiosError) || !error.response) return null;
+  const data = error.response.data as
+    (Partial<ProblemDetails> & { message?: string; request_id?: string }) | undefined;
   if (!data || typeof data.code !== 'string') return null;
-  return data as ProblemDetails;
+  // AI 서버(FastAPI)는 지금 { code, message, detail: null, request_id }로 준다. status는 본문에 없다.
+  // 본문 대신 HTTP 상태를 쓰고, 문구는 detail이 없으면 message를 쓴다.
+  return {
+    type: data.type ?? 'about:blank',
+    title: data.title ?? '',
+    status: error.response.status,
+    code: data.code,
+    detail: data.detail ?? data.message ?? '',
+    retryable: data.retryable ?? false,
+    requestId: data.requestId ?? data.request_id ?? '',
+  };
 }
 
 export const REFRESH_PATH = '/api/v1/auth/refresh';
@@ -79,5 +90,5 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
 
 /** 화면에 보여 줄 오류 문구. 서버 detail(정책정의서 13절 문구)을 우선한다. */
 export function errorMessage(error: unknown): string {
-  return toProblem(error)?.detail ?? '잠시 후 다시 시도해주세요.';
+  return toProblem(error)?.detail || '잠시 후 다시 시도해주세요.';
 }
