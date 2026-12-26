@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ProblemDetails } from './types';
 
 /**
@@ -21,6 +21,61 @@ export function toProblem(error: unknown): ProblemDetails | null {
   if (!data || typeof data.code !== 'string') return null;
   return data as ProblemDetails;
 }
+
+export const REFRESH_PATH = '/api/v1/auth/refresh';
+/** 재발급을 시도하지 않는 경로. 재발급 자신과 로그아웃은 401이어도 그대로 돌려준다. */
+const NO_REFRESH_PATHS = [REFRESH_PATH, '/api/v1/auth/logout'];
+
+/** 세션을 되살리지 못했을 때 할 일. 화면 쪽(App)이 등록한다. failedUrl은 실패한 원래 요청 경로다. */
+type SessionLostHandler = (failedUrl: string) => void;
+let sessionLostHandler: SessionLostHandler = () => undefined;
+
+export function setSessionLostHandler(handler: SessionLostHandler): void {
+  sessionLostHandler = handler;
+}
+
+/** 진행 중인 재발급. 여러 요청이 한꺼번에 401을 받아도 재발급은 한 번만 한다. */
+let refreshing: Promise<boolean> | null = null;
+
+/** 세션 JWT를 재발급한다(리프레시 쿠키 회전, 204). 실패하면 false. */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= http
+    .post(REFRESH_PATH)
+    .then(() => true)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+type RetriableConfig = InternalAxiosRequestConfig & { _sessionRetried?: boolean };
+
+/**
+ * 세션 만료 처리(API 명세서 공통 "회원 인증·리프레시").
+ * 401 SESSION_EXPIRED를 받으면 재발급하고 원래 요청을 한 번 다시 보낸다.
+ * 재발급도 실패하면 sessionLostHandler를 부르고 원래 오류를 그대로 돌려준다.
+ * SSE(EventSource)는 이 경로를 타지 않지만, 턴·실행 접수 POST가 먼저 재발급하므로 구독할 때는 쿠키가 새것이다.
+ */
+http.interceptors.response.use(undefined, async (error: unknown) => {
+  const config = error instanceof AxiosError ? (error.config as RetriableConfig) : undefined;
+  const problem = toProblem(error);
+  if (
+    !config ||
+    problem?.status !== 401 ||
+    problem.code !== 'SESSION_EXPIRED' ||
+    config._sessionRetried ||
+    NO_REFRESH_PATHS.includes(config.url ?? '')
+  ) {
+    throw error;
+  }
+  if (await refreshSession()) {
+    config._sessionRetried = true;
+    return http.request(config);
+  }
+  sessionLostHandler(config.url ?? '');
+  throw error;
+});
 
 /** 화면에 보여 줄 오류 문구. 서버 detail(정책정의서 13절 문구)을 우선한다. */
 export function errorMessage(error: unknown): string {
