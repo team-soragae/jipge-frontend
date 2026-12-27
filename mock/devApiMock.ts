@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
  * 서버에 아직 없는 API만 API 명세서 v2.0 형식으로 대신 응답한다.
  * - POST /ai/v1/tools/{tool}/runs, GET /ai/v1/runs/{runId}/events (실행 SSE)
  * - GET /api/v1/results/{resultId} (목업이 만든 결과만. 나머지는 실제 서버로 넘긴다)
+ * - /ai/v1/addresses (위험분석 주소 검색, 합성 주소)
  * - /ai/v1/documents… (등기부 업로드·추출값·분석 진행·취소)
  * - 회원 프로필(#7): GET·PUT /api/v1/me/profile, DELETE …/financial, PATCH·DELETE /api/v1/me,
  *   민감정보 약관(GET /api/v1/terms에 SENSITIVE 추가, 동의·철회). 백엔드 #14·#15·#16 전까지
@@ -345,12 +346,34 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     return result ? sendJson(res, 200, result) : next();
   }
 
+  if (method === 'GET' && path === '/ai/v1/addresses') {
+    const keyword = (url.searchParams.get('keyword') ?? '').trim();
+    if (keyword.length < 2)
+      return sendProblem(res, 422, 'VALIDATION_FAILED', '입력 값을 확인해주세요.');
+    // 합성 주소다. 실제 주소가 아니다.
+    const items = [1, 2, 3].map((n) => ({
+      roadAddress: `서울특별시 마포구 가상로 ${n * 10}`,
+      jibunAddress: `서울특별시 마포구 가상동 ${100 + n}`,
+      buildingName: n === 1 ? '가상빌라' : '',
+      zipCode: `0400${n}`,
+      admCd: '1144012000',
+      mtYn: '0',
+      bun: String(100 + n).padStart(4, '0'),
+      ji: '0000',
+    }));
+    return sendJson(res, 200, { items, totalCount: items.length, page: 1 });
+  }
+
   if (method === 'POST' && path === '/ai/v1/documents') {
     if (Number(req.headers['content-length'] ?? 0) > MAX_UPLOAD_BYTES) {
       req.resume();
       return sendProblem(res, 413, 'FILE_TOO_LARGE', '10MB 이하 파일만 올릴 수 있습니다.');
     }
-    await readBody(req); // 파일 내용은 보지 않는다
+    // 파일 내용은 보지 않는다. 주소 코드 4개가 빠지면 실제 서버처럼 422(jipge-ai #126)
+    const body = await readBody(req);
+    if (!['admCd', 'mtYn', 'bun', 'ji'].every((k) => body.includes(`name="${k}"`))) {
+      return sendProblem(res, 422, 'VALIDATION_FAILED', '입력 값을 확인해주세요.');
+    }
     const runId = nextId('run');
     runs.set(runId, { kind: 'ocr' });
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();

@@ -3,7 +3,7 @@ import { errorMessage } from '@/api/client';
 import { useEventStream } from '@/hooks/useEventStream';
 import { runEventsUrl } from '@/features/tools/toolsApi';
 import { deleteDocument, fetchDocument, uploadDocument } from './riskApi';
-import type { RegistryDocument } from './types';
+import type { RegistryDocument, UploadAddress } from './types';
 
 export type UploadPhase = 'idle' | 'reading' | 'review' | 'error';
 
@@ -41,7 +41,7 @@ export function useRegistryUpload() {
     onError: (data) => fail(data.detail),
   });
 
-  const upload = async (file: File, address: string, deposit: number) => {
+  const upload = async (file: File, address: UploadAddress, deposit: number) => {
     setPhase('reading');
     setStatusText('등기부를 올리고 있어요');
     setErrorText(null);
