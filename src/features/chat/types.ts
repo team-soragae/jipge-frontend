@@ -19,7 +19,8 @@ export interface UiComponent {
   schemaVersion: number;
   props: Record<string, unknown>;
   fallbackText?: string;
-  supersedes?: string | null;
+  /** 이 카드 때문에 이전 조건 카드가 되는 componentId 목록(Agent 인터페이스 명세 6.1) */
+  supersedes?: string[] | null;
   status?: 'ACTIVE' | 'SUPERSEDED';
 }
 

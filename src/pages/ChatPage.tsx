@@ -67,6 +67,21 @@ export function ChatPage() {
     setMessages((prev) => prev.map((m) => (m.id === id ? update(m) : m)));
   };
 
+  /** componentId 카드를 이전 조건 기준(SUPERSEDED)으로 바꾼다. 어느 말풍선에 있든 찾는다. */
+  const markSuperseded = (componentId: string) =>
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.components.some((c) => c.componentId === componentId)
+          ? {
+              ...m,
+              components: m.components.map((c) =>
+                c.componentId === componentId ? { ...c, status: 'SUPERSEDED' } : c,
+              ),
+            }
+          : m,
+      ),
+    );
+
   const finishTurn = () => {
     setPendingId(null);
     setEventsUrl(null);
@@ -76,12 +91,16 @@ export function ChatPage() {
     onStatus: (data) => updatePending(pendingId, (m) => ({ ...m, progressText: data.message })),
     onToken: (data) =>
       updatePending(pendingId, (m) => ({ ...m, content: m.content + data.text, progressText: '' })),
-    onCard: (card) =>
+    onCard: (card) => {
       updatePending(pendingId, (m) =>
         m.components.some((c) => c.componentId === card.componentId)
           ? m
           : { ...m, components: [...m.components, card] },
-      ),
+      );
+      // 새 카드가 이전 카드들을 대신하면(supersedes: 카드 ID 목록) 그 카드에 "이전 조건 기준"을 붙인다
+      // (REQ-023, D-35, Agent 인터페이스 명세 6.1). 대화를 다시 열면 서버가 저장한 status(SUPERSEDED)로 같은 표시가 나온다.
+      card.supersedes?.forEach(markSuperseded);
+    },
     onDone: (data) => {
       updatePending(pendingId, (m) => ({ ...m, progressText: '', status: 'COMPLETE' }));
       setStateVersion(data.stateVersion);
