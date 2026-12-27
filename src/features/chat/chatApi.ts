@@ -1,5 +1,5 @@
 import { http } from '@/api/client';
-import type { ChatMessage, UiComponent } from './types';
+import type { ChatMessage, TurnInput, UiComponent } from './types';
 
 /** POST /api/v1/conversations 응답(API 명세서 v2.0 · 대화). */
 export interface ConversationCreated {
@@ -21,17 +21,18 @@ export async function createConversation(): Promise<ConversationCreated> {
 }
 
 /**
- * 질문 한 건을 턴으로 접수한다(FastAPI, 202).
+ * 질문 한 건(또는 새 대화 시작 카드 제출)을 턴으로 접수한다(FastAPI, 202).
  * 같은 clientMessageId로 다시 보내면 새 턴을 만들지 않는다(NFR-029).
+ * onboarding은 expectedStateVersion이 다르면 409 STATE_VERSION_CONFLICT(Agent 인터페이스 명세 3.1).
  */
 export async function createTurn(
   conversationId: string,
   clientMessageId: string,
-  text: string,
+  input: TurnInput,
 ): Promise<TurnAccepted> {
   const { data } = await http.post<TurnAccepted>(
     `/ai/v1/conversations/${encodeURIComponent(conversationId)}/turns`,
-    { clientMessageId, input: { type: 'message', text } },
+    { clientMessageId, input },
   );
   return data;
 }
