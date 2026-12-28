@@ -4,6 +4,7 @@ import { asNoticeProps, asPolicyProps, asRegionProps } from './cardProps';
 import { NoticeListCard } from './NoticeListCard';
 import { PolicyResultCard } from './PolicyResultCard';
 import { RegionRecommendationCard } from './RegionRecommendationCard';
+import { RiskReviewCard } from '@/features/risk/RiskReviewCard';
 
 /**
  * 등록된 카드 유형만 렌더링한다(REQ-014, D-34).
@@ -28,9 +29,20 @@ const CARD_LABEL: Record<CardType, string> = {
 const isKnownType = (type: string): type is CardType => type in CARD_LABEL;
 
 /** 카드 본문. 등록된 type·schemaVersion이고 props 형식이 맞을 때만 전용 카드를 그린다. 아니면 null. */
-function renderBody({ type, schemaVersion, props }: UiComponent): ReactNode {
+function renderBody(
+  { type, schemaVersion, props, componentId }: UiComponent,
+  siblings: UiComponent[],
+): ReactNode {
   if (schemaVersion !== 1) return null;
   switch (type) {
+    case 'RiskReviewCard':
+      // props에는 등기부 값이 없다. 같은 메시지에 결과 카드가 있으면 읽기 전용(화면설계서 4.5).
+      return (
+        <RiskReviewCard
+          componentId={componentId}
+          isReadOnly={siblings.some((c) => c.type === 'RiskReportCard')}
+        />
+      );
     case 'RegionRecommendationCard': {
       const p = asRegionProps(props);
       return p && <RegionRecommendationCard props={p} />;
@@ -53,8 +65,15 @@ function renderBody({ type, schemaVersion, props }: UiComponent): ReactNode {
  * 버리지 않고 기본 카드에 fallbackText만 보여 준다(Agent 인터페이스 명세 6.2).
  * supersedes로 대상이 된 카드(SUPERSEDED)에는 "이전 조건 기준"을 붙인다(REQ-023, D-35).
  */
-export function CardRenderer({ component }: { component: UiComponent }) {
-  const body = renderBody(component);
+export function CardRenderer({
+  component,
+  siblings = [],
+}: {
+  component: UiComponent;
+  /** 같은 AI 메시지의 카드들. 위험분석 입력 카드가 결과 카드 유무를 본다. */
+  siblings?: UiComponent[];
+}) {
+  const body = renderBody(component, siblings);
   const label = isKnownType(component.type) ? CARD_LABEL[component.type] : '결과';
   const isSuperseded = component.status === 'SUPERSEDED';
 

@@ -13,15 +13,30 @@ import { errorMessage, toProblem } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { useMe } from '@/features/auth/useMe';
 import { CardPanel } from '@/features/chat/CardPanel';
-import { createConversation, createTurn, fetchMessages } from '@/features/chat/chatApi';
+import {
+  createConversation,
+  createTurn,
+  fetchMessages,
+  type MessageItem,
+} from '@/features/chat/chatApi';
 import { ConversationList } from '@/features/chat/ConversationList';
 import { MessageList } from '@/features/chat/MessageList';
 import { StartPanel } from '@/features/chat/StartPanel';
 import { useTurnEvents } from '@/features/chat/useTurnEvents';
 import { ROUTES } from '@/constants/screens';
+import { RiskCardContext } from '@/features/risk/riskCardContext';
 
 let localId = 0;
 const nextId = (prefix: string) => `${prefix}_local_${++localId}`;
+
+const toChatMessages = (items: MessageItem[]): ChatMessage[] =>
+  items.map(({ id, role, content, status, components }) => ({
+    id,
+    role,
+    content,
+    status,
+    components,
+  }));
 
 const chatPath = (conversationId: string) => `${ROUTES.chat}/${encodeURIComponent(conversationId)}`;
 
@@ -185,15 +200,7 @@ export function ChatPage() {
     fetchMessages(routeId)
       .then((res) => {
         if (seq !== loadSeqRef.current) return;
-        setMessages(
-          res.messages.map(({ id, role, content, status, components }) => ({
-            id,
-            role,
-            content,
-            status,
-            components,
-          })),
-        );
+        setMessages(toChatMessages(res.messages));
       })
       .catch((error: unknown) => {
         if (seq !== loadSeqRef.current) return;
@@ -323,6 +330,23 @@ export function ChatPage() {
     handleAsk(draft);
   };
 
+  /**
+   * 채팅 위험분석 카드의 분석이 끝나면 대화 메시지를 다시 불러와 결과 카드를 그린다(화면설계서 4.5).
+   * 결과 카드는 입력 카드가 딸린 AI 메시지에 붙는다. 실패하면 화면을 그대로 둔다(결과는 S08 이력에 남는다).
+   */
+  const riskCard = {
+    conversationId,
+    onAnalyzed: () => {
+      if (!conversationId) return;
+      const seq = loadSeqRef.current;
+      fetchMessages(conversationId)
+        .then((res) => {
+          if (seq === loadSeqRef.current) setMessages(toChatMessages(res.messages));
+        })
+        .catch(() => undefined);
+    },
+  };
+
   const handleNewChat = () => {
     if (isBusy) return;
     resetChat();
@@ -360,7 +384,9 @@ export function ChatPage() {
           {isHistoryLoading ? (
             <p className="mx-auto max-w-[720px] text-sm text-mute">지난 대화를 불러오고 있어요.</p>
           ) : messages.length ? (
-            <MessageList messages={messages} onRetry={isBusy ? undefined : handleRetry} />
+            <RiskCardContext value={riskCard}>
+              <MessageList messages={messages} onRetry={isBusy ? undefined : handleRetry} />
+            </RiskCardContext>
           ) : prefill === null ? (
             <p className="mx-auto max-w-[720px] text-sm text-mute">새 대화를 준비하고 있어요.</p>
           ) : (

@@ -1,8 +1,11 @@
 import { http } from '@/api/client';
 import type {
   AddressSearchResult,
+  AnalyzeTarget,
   DocumentAccepted,
   RegistryDocument,
+  RiskHistoryDetail,
+  RiskHistoryPage,
   UploadAddress,
 } from './types';
 
@@ -54,11 +57,18 @@ export async function fetchDocument(documentId: string): Promise<RegistryDocumen
   return data;
 }
 
-/** "분석 진행". 필수 항목이 없으면 422 REQUIRED_FIELDS_MISSING(REQ-042·043). */
-export async function analyzeDocument(documentId: string): Promise<{ runId: string }> {
+/**
+ * "분석 진행". 필수 항목이 없으면 422 REQUIRED_FIELDS_MISSING(REQ-042·043).
+ * 채팅 카드에서 누르면 대화 id와 입력 카드 id를 함께 보내 결과 카드가 그 메시지에 붙게 한다(화면설계서 4.5).
+ * S08 탭에서는 아무것도 보내지 않는다. 결과는 이력에 남는다.
+ */
+export async function analyzeDocument(
+  documentId: string,
+  target?: AnalyzeTarget,
+): Promise<{ runId: string }> {
   const { data } = await http.post<{ runId: string }>(
     `/ai/v1/documents/${encodeURIComponent(documentId)}/analyze`,
-    {},
+    target ?? {},
   );
   return data;
 }
@@ -66,4 +76,22 @@ export async function analyzeDocument(documentId: string): Promise<{ runId: stri
 /** 취소. 원본·추출값을 바로 지운다(REQ-045). 204, 분석 중이면 409 DOCUMENT_NOT_EDITABLE. */
 export async function deleteDocument(documentId: string): Promise<void> {
   await http.delete(`/ai/v1/documents/${encodeURIComponent(documentId)}`);
+}
+
+export const RISK_HISTORY_PAGE_SIZE = 20;
+/** 이력 목록·상세 쿼리 키. 분석이 끝나면 이 키로 이력을 다시 읽는다. */
+export const RISK_HISTORY_KEY = ['risk-history'] as const;
+
+/** 내 위험분석 이력(최근 순). nextCursor를 cursor로 보내 다음 쪽을 읽는다(REQ-046). */
+export async function fetchRiskHistory(cursor?: string | null): Promise<RiskHistoryPage> {
+  const { data } = await http.get<RiskHistoryPage>('/api/v1/me/risk-analyses', {
+    params: { cursor: cursor ?? undefined, size: RISK_HISTORY_PAGE_SIZE },
+  });
+  return data;
+}
+
+/** 이력 상세: 확인한 추출값(마스킹)과 보고서. 원본 서류는 없다. */
+export async function fetchRiskHistoryDetail(id: number): Promise<RiskHistoryDetail> {
+  const { data } = await http.get<RiskHistoryDetail>(`/api/v1/me/risk-analyses/${id}`);
+  return data;
 }

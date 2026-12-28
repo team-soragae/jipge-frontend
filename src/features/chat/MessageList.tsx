@@ -28,7 +28,7 @@ export function MessageList({ messages, onRetry }: MessageListProps) {
             </span>
             <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-sand px-4 py-3">
               {m.components.map((c) => (
-                <CardRenderer key={c.componentId} component={c} />
+                <CardRenderer key={c.componentId} component={c} siblings={m.components} />
               ))}
               {m.content ? (
                 <p className="m-0 whitespace-pre-wrap">{m.content}</p>
