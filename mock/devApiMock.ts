@@ -7,7 +7,8 @@ import type { Plugin } from 'vite';
  * - POST /ai/v1/tools/{tool}/runs, GET /ai/v1/runs/{runId}/events (실행 SSE)
  * - GET /api/v1/results/{resultId} (목업이 만든 결과만. 나머지는 실제 서버로 넘긴다)
  * - /ai/v1/addresses (위험분석 주소 검색, 합성 주소)
- * - /ai/v1/documents… (등기부 업로드·추출값·분석 진행·취소)
+ * - /ai/v1/documents… (등기부 업로드·추출값·분석 진행·취소). 파일 이름이 fail로 시작하면 OCR_FAILED
+ * - GET /api/v1/me/risk-analyses(·/{id}) (위험분석 이력, 합성 2건 + 목업 분석 결과)
  * - 회원 프로필(#7): GET·PUT /api/v1/me/profile, DELETE …/financial, PATCH·DELETE /api/v1/me,
  *   민감정보 약관(GET /api/v1/terms에 SENSITIVE 추가, 동의·철회). 백엔드 #14·#15·#16 전까지
  * 채팅(대화·턴·턴 SSE)은 건드리지 않고 실제 서버(Vite 프록시)로 간다.
@@ -34,6 +35,8 @@ interface MockResult {
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 const runs = new Map<string, MockRun>();
+/** documentId → 판독 실패로 만들지 여부 */
+const failedDocs = new Set<string>();
 const results = new Map<string, MockResult>();
 let seq = 0;
 const nextId = (prefix: string) =>
@@ -274,6 +277,70 @@ async function readBody(req: IncomingMessage): Promise<string> {
   );
 }
 
+/** 위험분석 이력(합성). 목업 분석을 마치면 앞에 하나씩 쌓인다. */
+const riskHistory = [
+  {
+    id: 2,
+    resultId: 'res_MOCKHIST2',
+    addressMasked: '서울 마포구 가상로 20, 101동 3**호',
+    deposit: 150000000,
+    issuedDate: '2026-12-20',
+    overallLevel: 'CHECK_NEEDED',
+    createdAt: '2026-12-21T05:30:00Z',
+  },
+  {
+    id: 1,
+    resultId: 'res_MOCKHIST1',
+    addressMasked: '서울 마포구 가상로 10, 2**호',
+    deposit: 50000000,
+    issuedDate: '2026-12-10',
+    overallLevel: 'NO_SIGNAL',
+    createdAt: '2026-12-11T02:00:00Z',
+  },
+];
+
+const riskHistoryDetail = (item: (typeof riskHistory)[number]) => ({
+  id: item.id,
+  addressMasked: item.addressMasked,
+  deposit: item.deposit,
+  issuedDate: item.issuedDate,
+  overallLevel: item.overallLevel,
+  counts:
+    item.overallLevel === 'NO_SIGNAL'
+      ? { signal: 0, checkNeeded: 0, unknown: 0 }
+      : { signal: 0, checkNeeded: 1, unknown: 1 },
+  confirmedData: { fields: [] },
+  report: {
+    status: 'OK',
+    data: {
+      overall_level: item.overallLevel,
+      summary_text:
+        item.overallLevel === 'NO_SIGNAL'
+          ? '위험 신호를 찾지 못했어요. 아래 "등기부만으로 확인할 수 없는 항목"은 따로 확인해 주세요.'
+          : '위험 신호는 없지만 계약 전에 확인이 필요한 항목이 1건 있어요. 확인하지 못한 항목이 1건 있어요.',
+      findings:
+        item.overallLevel === 'NO_SIGNAL'
+          ? [{ code: 'AUCTION', level: 'NO_SIGNAL', reason_code: 'CONTRACT_AUCTION_NONE' }]
+          : [
+              { code: 'MORTGAGE', level: 'CHECK_NEEDED', reason_code: 'CONTRACT_MORTGAGE_EXISTS' },
+              {
+                code: 'DEPOSIT_RATIO',
+                level: 'UNKNOWN',
+                reason_code: 'CONTRACT_SALE_PRICE_UNAVAILABLE',
+              },
+              { code: 'AUCTION', level: 'NO_SIGNAL', reason_code: 'CONTRACT_AUCTION_NONE' },
+            ],
+      notices: [
+        {
+          code: 'AI_REFERENCE_ONLY',
+          text: 'AI 답변은 참고용이며 법률·금융 전문 판단을 대신하지 않습니다.',
+        },
+      ],
+    },
+  },
+  notice: '원본 서류는 보관하지 않습니다.',
+});
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 실행 SSE: status 2번 → done. done 직전에 결과를 만든다. */
@@ -313,6 +380,17 @@ async function streamRun(res: ServerResponse, run: MockRun) {
       createdAt: new Date().toISOString(),
     };
     results.set(result.id, result);
+    if (tool === 'analyze_risk') {
+      riskHistory.unshift({
+        id: riskHistory.length + 1,
+        resultId: result.id,
+        addressMasked: '서울 마포구 가상로 30, 1**호',
+        deposit: 30000000,
+        issuedDate: '2026-12-15',
+        overallLevel: 'CHECK_NEEDED',
+        createdAt: result.createdAt,
+      });
+    }
     send('done', { resultId: result.id });
   }
   res.end();
@@ -346,6 +424,17 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     return result ? sendJson(res, 200, result) : next();
   }
 
+  if (method === 'GET' && path === '/api/v1/me/risk-analyses') {
+    return sendJson(res, 200, { items: riskHistory, nextCursor: null });
+  }
+
+  if (method === 'GET' && (m = path.match(/^\/api\/v1\/me\/risk-analyses\/(\d+)$/))) {
+    const item = riskHistory.find((h) => h.id === Number(m?.[1]));
+    return item
+      ? sendJson(res, 200, riskHistoryDetail(item))
+      : sendProblem(res, 404, 'NOT_FOUND', '요청한 정보를 찾을 수 없습니다.');
+  }
+
   if (method === 'GET' && path === '/ai/v1/addresses') {
     const keyword = (url.searchParams.get('keyword') ?? '').trim();
     if (keyword.length < 2)
@@ -376,14 +465,27 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     }
     const runId = nextId('run');
     runs.set(runId, { kind: 'ocr' });
+    const documentId = nextId('doc');
+    // 판독 실패 흉내: 파일 이름이 fail로 시작하면 조회 때 FAILED(OCR_FAILED)
+    if (/filename="fail/i.test(body)) failedDocs.add(documentId);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    return sendJson(res, 202, { documentId: nextId('doc'), runId, expiresAt });
+    return sendJson(res, 202, { documentId, runId, expiresAt });
   }
 
   if ((m = path.match(/^\/ai\/v1\/documents\/([^/]+)(\/analyze)?$/))) {
     if (method === 'GET' && !m[2]) {
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      return sendJson(res, 200, { ...REGISTRY, expiresAt });
+      if (failedDocs.has(m[1])) {
+        return sendJson(res, 200, {
+          ...REGISTRY,
+          status: 'FAILED',
+          fields: [],
+          missingRequired: [],
+          failureCode: 'OCR_FAILED',
+          expiresAt,
+        });
+      }
+      return sendJson(res, 200, { ...REGISTRY, failureCode: null, expiresAt });
     }
     if (method === 'POST' && m[2]) {
       await readBody(req);

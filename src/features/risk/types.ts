@@ -22,14 +22,29 @@ export interface RegistryField {
   status: 'EXTRACTED' | 'EMPTY' | 'EDITED';
 }
 
+/** 서류 상태(OCR·위험분석 설계서 2.1). EXPIRED는 조회하면 410이라 응답으로 오지 않는다. */
+export type DocumentStatus =
+  'EXTRACTING' | 'REVIEW' | 'ANALYZING' | 'ANALYZED' | 'FAILED' | 'CANCELLED';
+
+/** FAILED 이유 코드(화면설계서 4.5, API 명세 오류 코드 표). */
+export type DocumentFailureCode = 'NOT_REGISTRY_DOCUMENT' | 'OCR_FAILED' | 'RISK_ANALYSIS_FAILED';
+
 /** GET /ai/v1/documents/{documentId} 응답. */
 export interface RegistryDocument {
-  status: string;
+  status: DocumentStatus;
   fields: RegistryField[];
   warnings: string[];
   missingRequired: string[];
   issuedDateWarning: boolean;
   expiresAt: string;
+  /** status가 FAILED일 때 이유(jipge-ai #121) */
+  failureCode?: DocumentFailureCode | string | null;
+}
+
+/** 분석 진행 요청. 채팅 카드에서 누르면 대화와 입력 카드를 함께 보낸다(화면설계서 4.5). */
+export interface AnalyzeTarget {
+  conversationId: string;
+  inputComponentId: string;
 }
 
 /** 추출 항목 이름(OCR·위험분석 설계서 4.1, 정책정의서 8절). */
@@ -77,4 +92,43 @@ export interface UploadAddress {
   candidate: AddressCandidate;
   dong: string | null;
   ho: string | null;
+}
+
+/** 전체 등급(OCR·위험분석 설계서 7.3). 항목 결과는 여기에 UNKNOWN(확인 불가)이 더해진다. */
+export type RiskLevel = 'NO_SIGNAL' | 'CHECK_NEEDED' | 'SIGNAL';
+
+/** GET /api/v1/me/risk-analyses 항목(API 명세 88행, jipge-backend #54). */
+export interface RiskHistoryItem {
+  id: number;
+  resultId: string;
+  addressMasked: string;
+  deposit: number;
+  issuedDate: string | null;
+  overallLevel: RiskLevel;
+  createdAt: string;
+}
+
+export interface RiskHistoryPage {
+  items: RiskHistoryItem[];
+  nextCursor: string | null;
+}
+
+/** 보고서 항목 하나. 보고서는 analysis_results.output을 그대로 받아 snake_case다. */
+export interface RiskReportFinding {
+  code: string;
+  level: RiskLevel | 'UNKNOWN';
+  reason_code?: string;
+}
+
+/** GET /api/v1/me/risk-analyses/{id} 응답(API 명세 89행). report·confirmedData는 저장된 값 그대로다. */
+export interface RiskHistoryDetail {
+  id: number;
+  addressMasked: string;
+  deposit: number;
+  issuedDate: string | null;
+  overallLevel: RiskLevel;
+  counts: { signal: number; checkNeeded: number; unknown: number };
+  confirmedData: unknown;
+  report: unknown;
+  notice: string;
 }
