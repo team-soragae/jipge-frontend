@@ -49,3 +49,32 @@ export const FIELD_LABEL: Record<string, string> = {
   jeonseRights: '전세권',
   leaseRegistrations: '임차권등기',
 };
+
+/** GET /ai/v1/addresses 후보 하나(jipge-ai contract AddressCandidate). 코드 4개는 업로드 요청에 그대로 보낸다. */
+export interface AddressCandidate {
+  roadAddress: string;
+  jibunAddress: string;
+  buildingName: string;
+  zipCode: string;
+  /** 법정동코드 10자리 */
+  admCd: string;
+  /** 산 여부 0: 대지, 1: 산 */
+  mtYn: string;
+  /** 지번 본번 4자리 */
+  bun: string;
+  /** 지번 부번 4자리 */
+  ji: string;
+}
+
+export interface AddressSearchResult {
+  items: AddressCandidate[];
+  totalCount: number;
+  page: number;
+}
+
+/** 업로드할 때 함께 보내는 주소. 동·호는 선택이다. */
+export interface UploadAddress {
+  candidate: AddressCandidate;
+  dong: string | null;
+  ho: string | null;
+}

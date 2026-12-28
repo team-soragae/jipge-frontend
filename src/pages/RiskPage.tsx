@@ -8,9 +8,10 @@ import { MockNotice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LoginRequired } from '@/features/auth/LoginRequired';
 import { useMe } from '@/features/auth/useMe';
+import { AddressSearch } from '@/features/risk/AddressSearch';
 import { ExtractedFields } from '@/features/risk/ExtractedFields';
 import { analyzeDocument } from '@/features/risk/riskApi';
-import { FIELD_LABEL } from '@/features/risk/types';
+import { FIELD_LABEL, type AddressCandidate } from '@/features/risk/types';
 import { useRegistryUpload } from '@/features/risk/useRegistryUpload';
 import { toNumber, toText } from '@/features/tools/formValues';
 import { ToolRunResult } from '@/features/tools/ToolRunResult';
@@ -31,6 +32,7 @@ const LIMITS = ['선순위 임차인', '국세·지방세 체납', '위반건축
 export function RiskPage() {
   const { isMember, isLoading } = useMe();
   const [file, setFile] = useState<File | null>(null);
+  const [address, setAddress] = useState<AddressCandidate | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const upload = useRegistryUpload();
@@ -64,15 +66,18 @@ export function RiskPage() {
     e.preventDefault();
     if (isBusy) return;
     const form = new FormData(e.currentTarget);
-    const address = toText(form.get('address'));
     const deposit = toNumber(form.get('deposit'));
     if (!address || deposit === null || !file) {
-      setFormError('주소, 보증금, 등기부등본 파일을 모두 넣어주세요.');
+      setFormError('주소를 찾아 고르고, 보증금과 등기부등본 파일을 넣어주세요.');
       return;
     }
     setFormError(null);
     analysis.reset();
-    void upload.upload(file, address, deposit);
+    void upload.upload(
+      file,
+      { candidate: address, dong: toText(form.get('dong')), ho: toText(form.get('ho')) },
+      deposit,
+    );
   };
 
   const handleAnalyze = () => {
@@ -115,9 +120,19 @@ export function RiskPage() {
           <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
             <Box tone="sand">
               <form className="grid gap-3" onSubmit={handleSubmit}>
-                <Field label="주소">
-                  <TextInput name="address" placeholder="예: 서울 마포구 ○○로 12, 302호" />
-                </Field>
+                {/* 버튼이 여러 개라 Field(label)로 감싸지 않는다. label 글자를 누르면 첫 버튼이 눌린다. */}
+                <div className="grid gap-1 text-[13px] font-semibold text-mute">
+                  주소
+                  <AddressSearch selected={address} onSelect={setAddress} disabled={isBusy} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="동 (선택)">
+                    <TextInput name="dong" maxLength={20} placeholder="예: 101" />
+                  </Field>
+                  <Field label="호 (선택)">
+                    <TextInput name="ho" maxLength={20} placeholder="예: 302" />
+                  </Field>
+                </div>
                 <Field label="보증금(원)">
                   <TextInput name="deposit" inputMode="numeric" placeholder="예: 100,000,000" />
                 </Field>
@@ -148,7 +163,7 @@ export function RiskPage() {
                 <p className="m-0 text-[13px] text-mute">
                   원본 서류는 분석 후 바로 삭제하고 보관하지 않아요.
                 </p>
-                <Button type="submit" variant="primary" disabled={isBusy || !file}>
+                <Button type="submit" variant="primary" disabled={isBusy || !file || !address}>
                   {upload.phase === 'reading' ? '읽고 있어요' : '업로드하고 읽기'}
                 </Button>
               </form>
