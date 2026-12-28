@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
-import type { ChatMessage, RetryPlan, StartConditions, TurnInput } from '@/features/chat/types';
+import type {
+  ChatMessage,
+  ConversationSummary,
+  RetryPlan,
+  StartConditions,
+  TurnInput,
+} from '@/features/chat/types';
 import { SSE_DISCONNECTED } from '@/hooks/useEventStream';
 import {
   EMPTY_PREFILL,
@@ -16,12 +23,18 @@ import { CardPanel } from '@/features/chat/CardPanel';
 import {
   createConversation,
   createTurn,
+  fetchConversation,
   fetchMessages,
   type MessageItem,
 } from '@/features/chat/chatApi';
 import { ConversationList } from '@/features/chat/ConversationList';
 import { MessageList } from '@/features/chat/MessageList';
 import { StartPanel } from '@/features/chat/StartPanel';
+import {
+  CONVERSATIONS_KEY,
+  useConversations,
+  useDeleteConversation,
+} from '@/features/chat/useConversations';
 import { useTurnEvents } from '@/features/chat/useTurnEvents';
 import { ROUTES } from '@/constants/screens';
 import { RiskCardContext } from '@/features/risk/riskCardContext';
@@ -47,12 +60,19 @@ const chatPath = (conversationId: string) => `${ROUTES.chat}/${encodeURIComponen
  * 대화가 만들어지면 주소를 /chat/{id}로 바꾸고, 그 주소로 직접 들어오거나 새로고침하면
  * GET /api/v1/conversations/{id}/messages로 기록을 다시 불러온다(회원만).
  * 새 대화 시작 화면: 회원은 대화를 먼저 만들어 state.conditions로 카드를 채우고, 카드 제출은 onboarding 턴으로 보낸다(#9).
- * 대화 목록·핀은 다음 단계(frontend #8)에서 붙인다.
+ * 왼쪽 대화 목록: 회원만 GET /api/v1/conversations(최신순)로 보여 주고, 고르면 /chat/{id}로 열고, 삭제는 확인 후 DELETE(#8).
+ * 기록에서 연 대화는 GET /api/v1/conversations/{id}로 조건 버전(stateVersion)과 제목을 함께 받는다.
+ * 핀은 다음 단계(frontend #12)에서 붙인다.
  */
 export function ChatPage() {
   const { conversationId: routeId = null } = useParams();
   const navigate = useNavigate();
   const { isMember, isLoading: isMeLoading } = useMe();
+  const queryClient = useQueryClient();
+  const conversationList = useConversations(isMember);
+  const deleteMutation = useDeleteConversation();
+  /** 기록에서 연 대화의 제목(서버가 첫 질문으로 만든다). 없으면 첫 메시지로 대신한다. */
+  const [title, setTitle] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -120,6 +140,8 @@ export function ChatPage() {
       updatePending(pendingId, (m) => ({ ...m, progressText: '', status: 'COMPLETE' }));
       setStateVersion(data.stateVersion);
       finishTurn();
+      // 새 대화의 제목·순서가 바뀌었을 수 있다.
+      void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     },
     onError: (data) => {
       const turn = turnRef.current;
@@ -150,6 +172,7 @@ export function ChatPage() {
     shownIdRef.current = null;
     setMessages([]);
     setConversationId(null);
+    setTitle(null);
     setStateVersion(null);
     setPrefill(EMPTY_PREFILL);
     finishTurn();
@@ -194,12 +217,17 @@ export function ChatPage() {
     shownIdRef.current = routeId;
     setMessages([]);
     setConversationId(routeId);
+    setTitle(null);
+    setStateVersion(null);
     setHistoryError(null);
     setIsHistoryLoading(true);
 
-    fetchMessages(routeId)
-      .then((res) => {
+    // 기록과 함께 상세를 읽어 조건 버전을 맞춘다. 그래야 이어서 보낸 카드 제출(onboarding)이 409로 막히지 않는다.
+    Promise.all([fetchMessages(routeId), fetchConversation(routeId)])
+      .then(([res, detail]) => {
         if (seq !== loadSeqRef.current) return;
+        setTitle(detail.title);
+        setStateVersion(detail.stateVersion);
         setMessages(toChatMessages(res.messages));
       })
       .catch((error: unknown) => {
@@ -256,7 +284,7 @@ export function ChatPage() {
 
     try {
       let id = conversationId;
-      // 대화를 처음 만들었거나 프리필로 미리 만든 대화면 0. 기록에서 연 대화는 done 전까지 모른다.
+      // 대화를 처음 만들었거나 프리필로 미리 만든 대화면 0. 기록에서 연 대화는 상세 조회의 값이다.
       let version = stateVersion ?? 0;
       if (!id) {
         // 프리필용으로 만들던 대화 응답이 늦게 오면 버린다(이 턴의 대화가 따로 생긴다).
@@ -353,6 +381,26 @@ export function ChatPage() {
     setHistoryError(null);
     if (routeId !== null) void navigate(ROUTES.chat);
   };
+
+  /** 목록에서 대화를 고르면 그 주소로 간다. 기록은 주소가 바뀌면 불러온다. */
+  const handleSelect = (id: string) => {
+    if (isBusy || id === conversationId) return;
+    void navigate(chatPath(id));
+  };
+
+  /** 확인 후 삭제한다. 지금 보고 있는 대화를 지우면 새 대화 화면으로 간다(화면설계서 4.4.1). */
+  const handleDelete = (target: ConversationSummary) => {
+    if (isBusy || deleteMutation.isPending) return;
+    const isConfirmed = window.confirm(
+      `'${target.title ?? '새 대화'}' 대화를 삭제할까요?\n이 대화에서 고정한 핀 카드도 함께 삭제돼요.`,
+    );
+    if (!isConfirmed) return;
+    deleteMutation.mutate(target.id, {
+      onSuccess: () => {
+        if (target.id === conversationId) handleNewChat();
+      },
+    });
+  };
   const cards = messages.flatMap((m) => m.components);
 
   return (
@@ -360,14 +408,29 @@ export function ChatPage() {
       <div className="contents max-xl:hidden">
         <ConversationList
           isMember={isMember}
-          conversations={[]}
-          activeId={conversationId}
+          conversations={conversationList.conversations}
+          activeId={routeId}
+          isLoading={conversationList.isLoading}
+          errorText={
+            deleteMutation.error
+              ? errorMessage(deleteMutation.error)
+              : conversationList.error
+                ? errorMessage(conversationList.error)
+                : null
+          }
+          hasMore={conversationList.hasNextPage}
+          isLoadingMore={conversationList.isFetchingNextPage}
+          isBusy={isBusy}
+          deletingId={deleteMutation.isPending ? deleteMutation.variables : null}
           onNewChat={handleNewChat}
+          onSelect={handleSelect}
+          onDelete={handleDelete}
+          onLoadMore={() => void conversationList.fetchNextPage()}
         />
       </div>
       <section className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto]">
         <div className="flex items-center justify-between px-[clamp(16px,4vw,48px)] py-2 text-sm text-mute">
-          <span>{messages[0]?.content.slice(0, 24) ?? '새 대화'}</span>
+          <span>{title ?? messages[0]?.content.slice(0, 24) ?? '새 대화'}</span>
           <Button variant="link" onClick={handleNewChat} disabled={isBusy}>
             새 대화 시작
           </Button>

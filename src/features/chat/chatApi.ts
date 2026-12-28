@@ -1,5 +1,5 @@
 import { http } from '@/api/client';
-import type { ChatMessage, TurnInput, UiComponent } from './types';
+import type { ChatMessage, ConversationSummary, TurnInput, UiComponent } from './types';
 
 /** POST /api/v1/conversations 응답(API 명세서 v2.0 · 대화). */
 export interface ConversationCreated {
@@ -66,4 +66,41 @@ export async function fetchMessages(
     { params },
   );
   return data;
+}
+
+/** GET /api/v1/conversations 응답. items는 마지막 메시지가 최근인 순서다. */
+export interface ConversationListResponse {
+  items: ConversationSummary[];
+  /** 다음 쪽을 읽을 때 cursor로 보낼 값. 더 없으면 null */
+  nextCursor: string | null;
+}
+
+/** 대화 목록 한 쪽 크기(화면설계서 4.4.1). */
+export const CONVERSATION_PAGE_SIZE = 20;
+
+/** 내 대화 목록을 읽는다(Spring, 회원 전용, REQ-060). */
+export async function fetchConversations(cursor?: string): Promise<ConversationListResponse> {
+  const { data } = await http.get<ConversationListResponse>('/api/v1/conversations', {
+    params: { cursor, size: CONVERSATION_PAGE_SIZE },
+  });
+  return data;
+}
+
+/** GET /api/v1/conversations/{id} 응답. 이어서 할 때 현재 조건과 조건 버전을 받는다. */
+export interface ConversationDetail extends ConversationSummary {
+  state: Record<string, unknown>;
+  stateVersion: number;
+}
+
+/** 대화 상세를 읽는다(Spring, 회원 전용). 403·404면 열 수 없는 대화다. */
+export async function fetchConversation(conversationId: string): Promise<ConversationDetail> {
+  const { data } = await http.get<ConversationDetail>(
+    `/api/v1/conversations/${encodeURIComponent(conversationId)}`,
+  );
+  return data;
+}
+
+/** 대화를 지운다(204). 그 대화의 카드를 고정한 핀도 서버가 함께 지운다. */
+export async function deleteConversation(conversationId: string): Promise<void> {
+  await http.delete(`/api/v1/conversations/${encodeURIComponent(conversationId)}`);
 }
