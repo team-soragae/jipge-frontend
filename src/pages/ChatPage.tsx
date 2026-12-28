@@ -488,7 +488,7 @@ export function ChatPage() {
           )}
         </form>
       </section>
-      <CardPanel cards={cards} pinnedCards={[]} isMember={isMember} />
+      <CardPanel cards={cards} isMember={isMember} canPin={!isBusy && conversationId !== null} />
     </div>
   );
 }

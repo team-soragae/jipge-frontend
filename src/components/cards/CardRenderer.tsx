@@ -90,10 +90,13 @@ function renderBody(
 export function CardRenderer({
   component,
   siblings = [],
+  actions,
 }: {
   component: UiComponent;
   /** 같은 AI 메시지의 카드들. 위험분석 입력 카드가 결과 카드 유무를 본다. */
   siblings?: UiComponent[];
+  /** 카드 머리줄 오른쪽 버튼(핀 등). 없으면 그리지 않는다. */
+  actions?: ReactNode;
 }) {
   const body = renderBody(component, siblings);
   const label = isKnownType(component.type) ? CARD_LABEL[component.type] : '결과';
@@ -112,6 +115,7 @@ export function CardRenderer({
             이전 조건 기준
           </span>
         )}
+        {actions}
       </div>
       {body ?? (
         <p className="m-0 text-sm text-mute">
