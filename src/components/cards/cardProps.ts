@@ -45,10 +45,20 @@ export interface RelaxSuggestion {
   region_count?: number;
 }
 
+/**
+ * 통근 기준(지역추천 명세 6절 `work_location`). 사용자가 말한 원문이 아니라 찾은 역·동 이름표다.
+ * Card Adapter에 아직 없어서 없어도 되는 값으로 둔다[제안: workLocation].
+ */
+export interface WorkLocation {
+  kind: 'STATION' | 'DONG' | string;
+  label: string;
+}
+
 export interface RegionCardProps {
   regions: RecommendedRegion[];
   relaxSuggestions: RelaxSuggestion[];
   evaluationDate: string;
+  workLocation: WorkLocation | null;
 }
 
 export type EligibilityStatus = 'ELIGIBLE' | 'NEED_MORE_INFO' | 'INELIGIBLE' | 'NOT_SUPPORTED';
@@ -111,6 +121,78 @@ export interface NoticeCardProps {
   notices: NoticeItem[];
 }
 
+/** What-if에서 바꾼 조건 한 줄. 예: { path: 'conditions.lease.monthlyRentKrw', label: '월세', valueText: '45만 원' } */
+export interface WhatIfAssumption {
+  path: string;
+  label: string;
+  valueText: string;
+}
+
+/**
+ * What-if 재판정 결과(REQ-037). PolicyResultCard props에 바꾼 조건 목록을 더한 형식이다
+ * [제안: 용현, ai#55에서 이 형식으로 만든다]. 실제 조건 카드를 대신하지 않는다(상태 설계서).
+ */
+export interface WhatIfCardProps extends PolicyCardProps {
+  assumptions: WhatIfAssumption[];
+}
+
+/** 정책 하나의 지원 전후 월 주거비(정책 판정 명세 6.3 HousingCostComparison). 금액은 원. */
+export interface HousingCostComparisonItem {
+  policyId: string;
+  policyName: string;
+  beforeMonthlyKrw: number;
+  afterMonthlyKrw: number;
+  monthlySupportKrw: number;
+  supportMonths: number | null;
+}
+
+/** 지원 전후 주거비 비교(REQ-038, 탭 전용) [제안: 용현]. 늘 예상값이라 isEstimate는 두지 않는다. */
+export interface HousingCostCardProps {
+  comparisons: HousingCostComparisonItem[];
+  missingFields: PolicyCardProps['missingFields'];
+  evaluationDate: string;
+}
+
+/** 위험분석 항목 결과(OCR·위험분석 설계서 7.3). 전체 등급(RiskLevel)은 UNKNOWN을 뺀 3개다. */
+export type FindingLevel = 'SIGNAL' | 'CHECK_NEEDED' | 'UNKNOWN' | 'NO_SIGNAL';
+
+export interface RiskEvidence {
+  /** GAPGU 갑구, EULGU 을구 */
+  section: string;
+  rankNo: string | null;
+  registeredAt: string | null;
+  /** 마스킹된 권리자. 그대로 보여 준다. */
+  holderMasked: string | null;
+}
+
+export interface RiskFinding {
+  code: string;
+  level: FindingLevel | string;
+  reasonCode: string;
+  evidence: RiskEvidence[];
+  /** 보증금 비율 등 항목별 숫자(카드에서 이미 camelCase). 화면은 아는 키만 읽는다. */
+  values?: Record<string, number | null> | null;
+  actionKey?: string | null;
+}
+
+/**
+ * 위험분석 보고서 요약(REQ-043·044·046). props는 jipge-ai app/domains/contract/risk/report_card.py(ai#132),
+ * 설계서 9.2절. 주소는 카드용으로 가린 값(addressMasked)만 온다.
+ */
+export interface RiskReportCardProps {
+  overallLevel: string;
+  counts: { signal: number; checkNeeded: number; unknown: number };
+  addressMasked: string;
+  depositKrw: number | null;
+  issuedDate: string | null;
+  issuedDateWarning: boolean;
+  salePrice: { amountKrw: number | null; basis: string } | null;
+  findings: RiskFinding[];
+  uncheckedItems: string[];
+  notices: { code: string; text: string }[];
+  analyzedAt: string | null;
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -123,6 +205,10 @@ export function asRegionProps(props: unknown): RegionCardProps | null {
       ? (props.relaxSuggestions as RelaxSuggestion[])
       : [],
     evaluationDate: typeof props.evaluationDate === 'string' ? props.evaluationDate : '',
+    workLocation:
+      isObject(props.workLocation) && typeof props.workLocation.label === 'string'
+        ? (props.workLocation as unknown as WorkLocation)
+        : null,
   };
 }
 
@@ -141,4 +227,46 @@ export function asPolicyProps(props: unknown): PolicyCardProps | null {
 export function asNoticeProps(props: unknown): NoticeCardProps | null {
   if (!isObject(props) || !Array.isArray(props.notices)) return null;
   return { notices: props.notices as NoticeItem[] };
+}
+
+export function asWhatIfProps(props: unknown): WhatIfCardProps | null {
+  const base = asPolicyProps(props);
+  if (!base || !isObject(props)) return null;
+  return {
+    ...base,
+    assumptions: Array.isArray(props.assumptions) ? (props.assumptions as WhatIfAssumption[]) : [],
+  };
+}
+
+export function asHousingCostProps(props: unknown): HousingCostCardProps | null {
+  if (!isObject(props) || !Array.isArray(props.comparisons)) return null;
+  return {
+    comparisons: props.comparisons as HousingCostComparisonItem[],
+    missingFields: Array.isArray(props.missingFields)
+      ? (props.missingFields as PolicyCardProps['missingFields'])
+      : [],
+    evaluationDate: typeof props.evaluationDate === 'string' ? props.evaluationDate : '',
+  };
+}
+
+export function asRiskReportProps(props: unknown): RiskReportCardProps | null {
+  if (!isObject(props) || !isObject(props.counts) || !Array.isArray(props.findings)) return null;
+  const str = (v: unknown) => (typeof v === 'string' ? v : null);
+  return {
+    overallLevel: str(props.overallLevel) ?? '',
+    counts: props.counts as RiskReportCardProps['counts'],
+    addressMasked: str(props.addressMasked) ?? '',
+    depositKrw: typeof props.depositKrw === 'number' ? props.depositKrw : null,
+    issuedDate: str(props.issuedDate),
+    issuedDateWarning: props.issuedDateWarning === true,
+    salePrice: isObject(props.salePrice)
+      ? (props.salePrice as RiskReportCardProps['salePrice'])
+      : null,
+    findings: props.findings as RiskFinding[],
+    uncheckedItems: Array.isArray(props.uncheckedItems)
+      ? props.uncheckedItems.filter((v): v is string => typeof v === 'string')
+      : [],
+    notices: Array.isArray(props.notices) ? (props.notices as RiskReportCardProps['notices']) : [],
+    analyzedAt: str(props.analyzedAt),
+  };
 }

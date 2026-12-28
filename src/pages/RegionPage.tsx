@@ -5,15 +5,23 @@ import { Button } from '@/components/ui/Button';
 import { Field, Select, TextInput } from '@/components/ui/Field';
 import { MockNotice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { AREA_BAND_OPTIONS, BUILDING_TYPE_OPTIONS } from '@/features/chat/conditions';
 import { toNumber, toText } from '@/features/tools/formValues';
 import { createToolRun } from '@/features/tools/toolsApi';
 import { ToolRunResult } from '@/features/tools/ToolRunResult';
 import { useToolRun } from '@/features/tools/useToolRun';
 
-/** 선호 조건 5종(D-28) */
-const PREFERENCES = ['통근', '안전', '편의시설', '공원', '비용'] as const;
-const BUILDING_TYPES = ['아파트', '연립·다세대', '오피스텔', '단독·다가구'];
-const AREA_BANDS = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60㎡ 초과'];
+/** 선호 조건 5종(D-28) → Tool 입력 priorities(HousingPriority) */
+const PREFERENCES = [
+  { label: '통근', value: 'COMMUTE' },
+  { label: '안전', value: 'SAFETY' },
+  { label: '편의시설', value: 'CONVENIENCE' },
+  { label: '공원', value: 'PARK' },
+  { label: '비용', value: 'COST' },
+] as const;
+type Preference = (typeof PREFERENCES)[number]['value'];
+/** 최대 통근 시간(분). Tool 입력 max_commute_minutes는 10~120이고 필수다. */
+const COMMUTE_MINUTES = [30, 40, 50, 60, 90];
 /** 거래 유형 → Tool 입력 rent_types(RentType: JEONSE, MONTHLY) */
 const RENT_TYPES = [
   { label: '전세·월세 모두', value: 'JEONSE,MONTHLY' },
@@ -26,15 +34,15 @@ const RENT_TYPES = [
  * + 계산 기준 표시(REQ-025) + 공공임대 공고 연결(REQ-028).
  */
 export function RegionPage() {
-  const [priority, setPriority] = useState<string[]>(['통근']);
+  const [priority, setPriority] = useState<Preference[]>(['COMMUTE']);
   const run = useToolRun();
 
-  const handleTogglePreference = (pref: string) =>
+  const handleTogglePreference = (pref: Preference) =>
     setPriority((prev) => (prev.includes(pref) ? prev.filter((p) => p !== pref) : [...prev, pref]));
 
   /**
-   * recommend_regions 실행. 입력 이름은 Tool 입력 명세의 state 경로(camelCase)를 따른다.
-   * 주택 유형·면적·선호 조건의 enum 값은 아직 정해지지 않아 화면 문구를 그대로 보낸다[확인].
+   * recommend_regions 실행. 입력 이름은 Tool 입력(housing_recommend_regions 4절)을 camelCase로 옮긴 것이다.
+   * 주택 유형·면적·선호 조건은 enum 값으로 보낸다(BuildingType, AreaBand, HousingPriority).
    */
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -42,11 +50,12 @@ export function RegionPage() {
     const form = new FormData(e.currentTarget);
     const input = {
       workAddress: toText(form.get('workAddress')),
+      maxCommuteMinutes: toNumber(form.get('maxCommuteMinutes')),
       maxDepositKrw: toNumber(form.get('maxDepositKrw')),
       maxMonthlyRentKrw: toNumber(form.get('maxMonthlyRentKrw')),
       rentTypes: String(form.get('rentTypes') ?? '').split(','),
-      buildingTypes: [form.get('buildingType')],
-      areaBand: form.get('areaBand'),
+      buildingTypes: [String(form.get('buildingType'))],
+      areaBands: [String(form.get('areaBand'))],
       priorities: priority,
     };
     void run.start(() => createToolRun('recommend_regions', input));
@@ -66,13 +75,24 @@ export function RegionPage() {
               <Field label="보증금 상한(원)">
                 <TextInput name="maxDepositKrw" inputMode="numeric" placeholder="예: 30,000,000" />
               </Field>
-              <Field label="월 주거비 상한(원)">
-                <TextInput name="maxMonthlyRentKrw" inputMode="numeric" placeholder="월세+관리비" />
+              <Field label="월세 상한(원)">
+                <TextInput name="maxMonthlyRentKrw" inputMode="numeric" placeholder="관리비 제외" />
               </Field>
             </div>
-            <Field label="직장 위치">
-              <TextInput name="workAddress" placeholder="예: 강남역" />
-            </Field>
+            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
+              <Field label="직장 위치">
+                <TextInput name="workAddress" placeholder="예: 강남역, 강남구 역삼동" />
+              </Field>
+              <Field label="최대 통근 시간">
+                <Select name="maxCommuteMinutes" defaultValue="40">
+                  {COMMUTE_MINUTES.map((m) => (
+                    <option key={m} value={m}>
+                      {m}분
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <Field label="거래 유형">
                 <Select name="rentTypes">
@@ -85,15 +105,19 @@ export function RegionPage() {
               </Field>
               <Field label="주택 유형">
                 <Select name="buildingType">
-                  {BUILDING_TYPES.map((t) => (
-                    <option key={t}>{t}</option>
+                  {BUILDING_TYPE_OPTIONS.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
                   ))}
                 </Select>
               </Field>
               <Field label="전용면적">
-                <Select name="areaBand" defaultValue="20~40㎡">
-                  {AREA_BANDS.map((a) => (
-                    <option key={a}>{a}</option>
+                <Select name="areaBand" defaultValue="A20_40">
+                  {AREA_BAND_OPTIONS.map((a) => (
+                    <option key={a.value} value={a.value}>
+                      {a.label}
+                    </option>
                   ))}
                 </Select>
               </Field>
@@ -103,14 +127,14 @@ export function RegionPage() {
                 중요한 순서대로 고르세요
               </legend>
               <div className="flex flex-wrap gap-1.5">
-                {PREFERENCES.map((pref) => {
-                  const rank = priority.indexOf(pref);
+                {PREFERENCES.map(({ label, value }) => {
+                  const rank = priority.indexOf(value);
                   return (
                     <button
-                      key={pref}
+                      key={value}
                       type="button"
                       aria-pressed={rank >= 0}
-                      onClick={() => handleTogglePreference(pref)}
+                      onClick={() => handleTogglePreference(value)}
                       className={`min-h-9 rounded-full border px-3 text-sm ${
                         rank >= 0
                           ? 'border-coral bg-coral-soft font-bold text-coral-ink'
@@ -118,7 +142,7 @@ export function RegionPage() {
                       }`}
                     >
                       {rank >= 0 ? `${rank + 1}. ` : ''}
-                      {pref}
+                      {label}
                     </button>
                   );
                 })}

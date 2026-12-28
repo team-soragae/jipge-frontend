@@ -56,3 +56,67 @@ export function safeHttpUrl(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+/** 위험분석 등급 문구(OCR·위험분석 설계서 7.3). "안전"이라는 말은 쓰지 않는다(D-22). */
+export const RISK_LEVEL_LABEL: Record<string, { text: string; tone: string }> = {
+  SIGNAL: { text: '위험 신호 있음', tone: 'bg-bad/10 text-bad' },
+  CHECK_NEEDED: { text: '확인 필요', tone: 'bg-warn/10 text-warn' },
+  UNKNOWN: { text: '확인 불가', tone: 'bg-sand text-mute' },
+  NO_SIGNAL: { text: '위험 신호 없음', tone: 'bg-ok/10 text-ok' },
+};
+
+/** 항목 결과 순서(설계서 8.1): 위험 신호 → 확인 필요 → 확인 불가 → 위험 신호 없음. */
+export const RISK_LEVEL_ORDER: Record<string, number> = {
+  SIGNAL: 0,
+  CHECK_NEEDED: 1,
+  UNKNOWN: 2,
+  NO_SIGNAL: 3,
+};
+
+/** 위험분석 항목 이름(설계서 7.2, 건축물 확인 항목은 ai building_checks.py). */
+export const RISK_FINDING_LABEL: Record<string, string> = {
+  AUCTION: '경매개시결정',
+  SEIZURE: '압류',
+  PROVISIONAL_SEIZURE: '가압류',
+  PROVISIONAL_REGISTRATION: '가등기',
+  LEASE_REGISTRATION: '임차권등기',
+  TRUST: '신탁',
+  MORTGAGE: '근저당',
+  JEONSE_RIGHT: '전세권',
+  DEPOSIT_RATIO: '보증금 비율',
+  BUILDING_USE: '건물 용도',
+  ADDRESS_MATCH: '등기부 주소 일치',
+};
+
+/** 권장 확인 조치(actionKey). 문서에 문구가 없어 키의 뜻을 짧게 옮겼다[제안]. */
+export const RISK_ACTION_LABEL: Record<string, string> = {
+  AVOID_OR_EXPERT_CHECK: '계약을 피하거나 전문가와 꼭 확인하세요',
+  CHECK_CANCELLATION_BEFORE_CONTRACT: '계약 전에 말소되는지 확인하세요',
+  CHECK_OWNERSHIP_TRANSFER_RISK: '소유권이 넘어갈 위험이 있는지 확인하세요',
+  CHECK_PREVIOUS_DEPOSIT_RETURN: '이전 세입자 보증금이 돌려받아졌는지 확인하세요',
+  CHECK_TRUST_CONSENT: '신탁회사(수탁자) 동의서를 확인하세요',
+  CHECK_MORTGAGE_BALANCE: '채권최고액 기준이라 실제 대출 잔액을 확인하세요',
+  CHECK_SENIOR_JEONSE: '먼저 설정된 전세권 금액을 확인하세요',
+  CHECK_DEPOSIT_RATIO: '보증금과 대출을 합친 금액이 시세에 비해 높은지 확인하세요',
+  CHECK_RESIDENTIAL_USE: '주거용으로 쓸 수 있는지(전입신고 등) 확인하세요',
+  CHECK_REGISTRY_ADDRESS: '계약할 집의 등기부가 맞는지 확인하세요',
+  CHECK_REGISTRY_LOT: '여러 필지 건물이라 등기부 지번을 확인하세요',
+};
+
+/** 등기부만으로 확인할 수 없는 항목(설계서 8.1 ⑤, REQ-044). */
+export const RISK_UNCHECKED_LABEL: Record<string, string> = {
+  SENIOR_TENANT: '선순위 임차인',
+  TAX_ARREARS: '국세·지방세 체납',
+  ILLEGAL_BUILDING: '위반건축물',
+  OWNER_IDENTITY: '집주인 본인 확인',
+};
+
+/** 등기부 구역 */
+export const REGISTRY_SECTION_LABEL: Record<string, string> = { GAPGU: '갑구', EULGU: '을구' };
+
+/** 매매 시세 기준(설계서 7.1, 9.2). */
+export const SALE_PRICE_BASIS_LABEL: Record<string, string> = {
+  TRADE_MEDIAN: '실거래 중앙값',
+  USER_INPUT: '직접 입력',
+  UNAVAILABLE: '시세 없음',
+};

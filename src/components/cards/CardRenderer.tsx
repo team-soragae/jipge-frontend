@@ -1,10 +1,20 @@
 import type { ReactNode } from 'react';
 import type { CardType, UiComponent } from '@/features/chat/types';
-import { asNoticeProps, asPolicyProps, asRegionProps } from './cardProps';
+import {
+  asHousingCostProps,
+  asNoticeProps,
+  asPolicyProps,
+  asRegionProps,
+  asRiskReportProps,
+  asWhatIfProps,
+} from './cardProps';
+import { HousingCostCompareCard } from './HousingCostCompareCard';
 import { NoticeListCard } from './NoticeListCard';
 import { PolicyResultCard } from './PolicyResultCard';
 import { RegionRecommendationCard } from './RegionRecommendationCard';
 import { RiskReviewCard } from '@/features/risk/RiskReviewCard';
+import { RiskReportCard } from './RiskReportCard';
+import { WhatIfResultCard } from './WhatIfResultCard';
 
 /**
  * 등록된 카드 유형만 렌더링한다(REQ-014, D-34).
@@ -55,13 +65,25 @@ function renderBody(
       const p = asNoticeProps(props);
       return p && <NoticeListCard props={p} />;
     }
+    case 'WhatIfResultCard': {
+      const p = asWhatIfProps(props);
+      return p && <WhatIfResultCard props={p} />;
+    }
+    case 'HousingCostCompareCard': {
+      const p = asHousingCostProps(props);
+      return p && <HousingCostCompareCard props={p} />;
+    }
+    case 'RiskReportCard': {
+      const p = asRiskReportProps(props);
+      return p && <RiskReportCard props={p} />;
+    }
     default:
       return null;
   }
 }
 
 /**
- * 결과 카드 한 장. 전용 카드가 없는 유형(입력 카드, #11 카드 등)과 모르는 유형은
+ * 결과 카드 한 장. 전용 카드가 없는 유형(입력 카드 등)과 모르는 유형은
  * 버리지 않고 기본 카드에 fallbackText만 보여 준다(Agent 인터페이스 명세 6.2).
  * supersedes로 대상이 된 카드(SUPERSEDED)에는 "이전 조건 기준"을 붙인다(REQ-023, D-35).
  */

@@ -35,7 +35,9 @@ function PriceLine({ price }: { price: MarketPrice }) {
  * 통근 시간은 계산값이라 "예상"을 붙인다(지역추천 설계서 4.4 ②, 범위 표시는 결정 전).
  */
 export function RegionRecommendationCard({ props }: { props: RegionCardProps }) {
-  const { regions, relaxSuggestions, evaluationDate } = props;
+  const { regions, relaxSuggestions, evaluationDate, workLocation } = props;
+  /** 통근 기준 이름표가 오면 "강남역 기준 예상 통근 20분"처럼 쓴다(지역추천 명세 6절 work_location). */
+  const commutePrefix = workLocation ? `${workLocation.label} 기준 ` : '';
 
   if (regions.length === 0) {
     return (
@@ -65,7 +67,9 @@ export function RegionRecommendationCard({ props }: { props: RegionCardProps }) 
                   {r.sigunguName} {r.dongName}
                 </b>
                 {r.commuteMinutes !== null && (
-                  <span className="text-sm text-mute">예상 통근 {r.commuteMinutes}분</span>
+                  <span className="text-sm text-mute">
+                    {commutePrefix}예상 통근 {r.commuteMinutes}분
+                  </span>
                 )}
               </div>
               <div className="mt-1 flex flex-wrap gap-1">
