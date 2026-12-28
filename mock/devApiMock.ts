@@ -11,6 +11,8 @@ import type { Plugin } from 'vite';
  * - GET /api/v1/me/risk-analyses(·/{id}) (위험분석 이력, 합성 2건 + 목업 분석 결과)
  * - 회원 프로필(#7): GET·PUT /api/v1/me/profile, DELETE …/financial, PATCH·DELETE /api/v1/me,
  *   민감정보 약관(GET /api/v1/terms에 SENSITIVE 추가, 동의·철회). 백엔드 #14·#15·#16 전까지
+ * - 카드 핀(#12): GET·POST /api/v1/me/pins, DELETE /api/v1/me/pins/{pinId}.
+ *   채팅이 실제 서버로 가므로 모르는 카드를 고정하면 기본 카드(props 없음)로 넣는다.
  * 채팅(대화·턴·턴 SSE)은 건드리지 않고 실제 서버(Vite 프록시)로 간다.
  * 데이터는 모두 합성 값이다(common.md 6절).
  */
@@ -396,6 +398,80 @@ async function streamRun(res: ServerResponse, run: MockRun) {
   res.end();
 }
 
+/** 핀 목업(API 명세 v2.1 · 대화·결과·핀). 최근에 고정한 순, 같은 카드는 한 번만 고정한다. */
+interface MockPin {
+  pinId: number;
+  componentId: string;
+  conversationId: string;
+  type: string;
+  props: Record<string, unknown>;
+  pinnedAt: string;
+}
+
+const pins: MockPin[] = [
+  {
+    pinId: 1,
+    componentId: 'cmp_MOCKPIN1',
+    conversationId: 'conv_MOCKPIN',
+    type: 'RegionRecommendationCard',
+    props: {
+      regions: [
+        {
+          rank: 1,
+          bjdCode: '1123010700',
+          sigunguCode: '11230',
+          sigunguName: '동대문구',
+          dongName: '청량리동',
+          commuteMinutes: 31,
+          marketPrices: [],
+          typeAdvice: { recommendedType: 'MONTHLY', reasonCode: 'MARKET_MONTHLY' },
+          strengthFactors: ['COMMUTE'],
+        },
+      ],
+      relaxSuggestions: [],
+      evaluationDate: '2026-12-28',
+    },
+    pinnedAt: '2026-12-28T01:00:00Z',
+  },
+];
+let pinSeq = pins.length;
+
+async function handlePins(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+  method: string,
+): Promise<boolean> {
+  if (path === '/api/v1/me/pins' && method === 'GET') return (sendJson(res, 200, pins), true);
+  if (path === '/api/v1/me/pins' && method === 'POST') {
+    const body = JSON.parse((await readBody(req)) || '{}') as { componentId?: unknown };
+    if (typeof body.componentId !== 'string' || !body.componentId.trim()) {
+      return (sendProblem(res, 422, 'VALIDATION_FAILED', '입력값을 확인해 주세요.'), true);
+    }
+    const found = pins.find((p) => p.componentId === body.componentId);
+    if (found) return (sendJson(res, 201, { pinId: found.pinId }), true);
+    const pin: MockPin = {
+      pinId: ++pinSeq,
+      componentId: body.componentId,
+      conversationId: 'conv_MOCKPIN',
+      type: 'PolicyResultCard',
+      props: {},
+      pinnedAt: new Date().toISOString(),
+    };
+    pins.unshift(pin);
+    return (sendJson(res, 201, { pinId: pin.pinId }), true);
+  }
+  const m = path.match(/^\/api\/v1\/me\/pins\/([^/]+)$/);
+  if (m && method === 'DELETE') {
+    const index = pins.findIndex((p) => String(p.pinId) === m[1]);
+    if (index < 0)
+      return (sendProblem(res, 404, 'NOT_FOUND', '요청한 대상을 찾을 수 없습니다.'), true);
+    pins.splice(index, 1);
+    return (sendJson(res, 204), true);
+  }
+  return false;
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname;
@@ -403,6 +479,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   let m: RegExpMatchArray | null;
 
   if (await handleProfile(req, res, path, method)) return;
+  if (await handlePins(req, res, path, method)) return;
 
   if (method === 'POST' && (m = path.match(/^\/ai\/v1\/tools\/([^/]+)\/runs$/))) {
     const tool = m[1] as TabTool;
@@ -512,7 +589,7 @@ export function devApiMock(): Plugin {
         });
       });
       server.config.logger.info(
-        '  [mock] 탭 실행·결과 조회·등기부·회원 프로필 API 목업이 켜졌어요',
+        '  [mock] 탭 실행·결과 조회·등기부·회원 프로필·핀 API 목업이 켜졌어요',
       );
     },
   };

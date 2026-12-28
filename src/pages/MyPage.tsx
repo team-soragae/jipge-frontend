@@ -6,7 +6,6 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { Box } from '@/components/ui/Box';
 import { Button } from '@/components/ui/Button';
 import { ConfirmBox } from '@/components/ui/ConfirmBox';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { MockNotice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ROUTES } from '@/constants/screens';
@@ -14,12 +13,14 @@ import { deleteMe, fetchTerms, logout } from '@/features/auth/authApi';
 import { LoginRequired } from '@/features/auth/LoginRequired';
 import { useMe } from '@/features/auth/useMe';
 import { FinancialSection } from '@/features/profile/FinancialSection';
+import { PinnedCardList } from '@/features/pins/PinnedCardList';
+import { PINS_QUERY_KEY } from '@/features/pins/pinsApi';
 import { fetchProfile } from '@/features/profile/profileApi';
 import { ProfileSection } from '@/features/profile/ProfileSection';
 
 /**
  * S11 마이페이지: 주거 프로필(REQ-008), 소득·자산(민감정보, D-18), 로그아웃(REQ-004), 탈퇴(REQ-006, D-13).
- * 핀한 카드 목록은 #12에서 붙인다.
+ * 핀한 카드(REQ-009): 고르면 원래 대화로 이동하고, 여기서 핀을 해제할 수 있다.
  */
 export function MyPage() {
   const navigate = useNavigate();
@@ -39,6 +40,7 @@ export function MyPage() {
   const leave = () => {
     queryClient.setQueryData(['me'], null);
     queryClient.removeQueries({ queryKey: ['profile'] });
+    queryClient.removeQueries({ queryKey: PINS_QUERY_KEY });
     void navigate(ROUTES.main, { replace: true });
   };
   const signOut = useMutation({ mutationFn: logout, onSuccess: leave });
@@ -72,7 +74,7 @@ export function MyPage() {
         <div className="grid gap-4">
           <Box>
             <h2 className="m-0 mb-3 text-lg font-bold">핀한 카드</h2>
-            <EmptyState>대화에서 카드를 핀 고정하면 여기에 모여요.</EmptyState>
+            {isMember && <PinnedCardList />}
           </Box>
         </div>
         <div className="grid gap-4">
