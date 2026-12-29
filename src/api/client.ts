@@ -60,17 +60,53 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-type RetriableConfig = InternalAxiosRequestConfig & { _sessionRetried?: boolean };
+export const CSRF_PATH = '/api/v1/auth/csrf';
+
+/** 진행 중인 CSRF 토큰 발급. 여러 요청이 한꺼번에 403을 받아도 발급은 한 번만 한다. */
+let issuingCsrf: Promise<boolean> | null = null;
+
+/**
+ * XSRF-TOKEN 쿠키를 받는다(204). 이미 있으면 서버가 그대로 둔다. 실패하면 false.
+ * 구글 로그인을 하면 서버가 이 쿠키를 지우므로, 화면을 처음 열 때와 403 CSRF_INVALID를 받았을 때 부른다
+ * (백엔드 AuthController·CsrfConfig 설명).
+ */
+export function issueCsrfToken(): Promise<boolean> {
+  issuingCsrf ??= http
+    .get(CSRF_PATH)
+    .then(() => true)
+    .catch(() => false)
+    .finally(() => {
+      issuingCsrf = null;
+    });
+  return issuingCsrf;
+}
+
+type RetriableConfig = InternalAxiosRequestConfig & {
+  _sessionRetried?: boolean;
+  _csrfRetried?: boolean;
+};
 
 /**
  * 세션 만료 처리(API 명세서 공통 "회원 인증·리프레시").
  * 401 SESSION_EXPIRED를 받으면 재발급하고 원래 요청을 한 번 다시 보낸다.
+ * 403 CSRF_INVALID를 받으면 CSRF 토큰을 받고 원래 요청을 한 번 다시 보낸다.
  * 재발급도 실패하면 sessionLostHandler를 부르고 원래 오류를 그대로 돌려준다.
  * SSE(EventSource)는 이 경로를 타지 않지만, 턴·실행 접수 POST가 먼저 재발급하므로 구독할 때는 쿠키가 새것이다.
  */
 http.interceptors.response.use(undefined, async (error: unknown) => {
   const config = error instanceof AxiosError ? (error.config as RetriableConfig) : undefined;
   const problem = toProblem(error);
+  // CSRF 토큰이 없거나 틀리면(로그인 직후 첫 POST 등) 토큰을 받고 원래 요청을 한 번 다시 보낸다.
+  if (
+    config &&
+    problem?.status === 403 &&
+    problem.code === 'CSRF_INVALID' &&
+    !config._csrfRetried &&
+    (await issueCsrfToken())
+  ) {
+    config._csrfRetried = true;
+    return http.request(config);
+  }
   if (
     !config ||
     problem?.status !== 401 ||

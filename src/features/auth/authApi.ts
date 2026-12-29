@@ -22,10 +22,6 @@ export async function fetchGuest(): Promise<GuestSession> {
   return data;
 }
 
-export async function issueCsrfToken(): Promise<void> {
-  await http.get('/api/v1/auth/csrf');
-}
-
 export async function logout(): Promise<void> {
   await http.post('/api/v1/auth/logout');
 }
