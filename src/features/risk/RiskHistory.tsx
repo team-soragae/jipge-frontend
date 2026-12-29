@@ -13,7 +13,7 @@ const formatDate = (iso: string | null) =>
 
 /**
  * 보고서(analysis_results.output)에서 요약 문장·항목·고지를 꺼낸다.
- * 저장된 값 그대로라 snake_case이고, ToolResult 전체({ data })나 data만 올 수 있어 둘 다 받는다.
+ * 저장된 보고서는 RiskReportCard props와 같은 camelCase다. ToolResult 전체({ data })나 data만 올 수 있어 둘 다 받는다.
  * 수치·판정은 만들지 않고 있는 값만 보여 준다(NFR-014).
  */
 function readReport(report: unknown) {

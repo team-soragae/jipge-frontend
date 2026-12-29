@@ -14,7 +14,10 @@ export function useConversations(isMember: boolean) {
   });
   return {
     ...query,
-    conversations: query.data?.pages.flatMap((page) => page.items) ?? [],
+    // 제목은 첫 질문에서 정해진다. 제목이 없으면 질문 없이 만든 빈 대화라 목록에서 뺀다
+    // (회원이 새 대화 화면을 열면 조건 미리 채우기를 위해 대화를 먼저 만든다).
+    conversations:
+      query.data?.pages.flatMap((page) => page.items.filter((c) => c.title !== null)) ?? [],
   };
 }
 
