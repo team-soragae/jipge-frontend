@@ -113,11 +113,11 @@ export interface RiskHistoryPage {
   nextCursor: string | null;
 }
 
-/** 보고서 항목 하나. 보고서는 analysis_results.output을 그대로 받아 snake_case다. */
+/** 보고서 항목 하나. 이력 상세의 report는 camelCase다(실제 서버 확인 2026-12-29). */
 export interface RiskReportFinding {
   code: string;
   level: RiskLevel | 'UNKNOWN';
-  reason_code?: string;
+  reasonCode?: string;
 }
 
 /** GET /api/v1/me/risk-analyses/{id} 응답(API 명세 89행). report·confirmedData는 저장된 값 그대로다. */
