@@ -28,3 +28,7 @@ jobs:
     with:
       image-name: jipge-frontend
       push: ${{ github.event_name == 'push' }}
+    # 지도가 보이려면 빌드할 때 카카오맵 키가 코드에 들어가야 한다(Dockerfile ARG)
+    # 브라우저에 공개되는 키라 빌드 값으로 넘겨도 된다. 키는 레포 Secret에만 둔다
+    secrets:
+      build-args: VITE_KAKAO_MAP_KEY=${{ secrets.VITE_KAKAO_MAP_KEY }}
