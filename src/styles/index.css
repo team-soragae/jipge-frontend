@@ -391,6 +391,38 @@
   }
 }
 
+/* 채팅 대화 영역(ChatPage). 위 가장자리는 살짝, 아래는 떠 있는 입력 상자(--chat-input-h) 밑으로 들어가며 흐려진다. */
+.jg-under-input {
+  --fade-top: 12px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--chat-input-h) - 12px),
+    transparent calc(100% - var(--chat-input-h) * 0.4)
+  );
+}
+
+/* 마우스가 있는 768px 이상 화면. 휴대폰·터치 화면에서는 늘 보여야 하는 버튼을 여기서만 숨긴다(MessageList 복사). */
+@custom-variant mouse-md (@media (hover: hover) and (min-width: 768px));
+
+/* 답변을 받는 동안 글 끝에서 깜빡이는 커서(MessageList). 움직임 줄이기 설정이면 깜빡이지 않고 서 있다. */
+.jg-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  border-radius: 1px;
+  background: var(--color-coral);
+  animation: jg-caret 1s steps(1) infinite;
+}
+@keyframes jg-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
