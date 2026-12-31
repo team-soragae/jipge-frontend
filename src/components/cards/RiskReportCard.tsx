@@ -104,7 +104,7 @@ export function RiskReportCard({ props }: { props: RiskReportCardProps }) {
       )}
       {clear.length > 0 && (
         <details className="mt-1.5">
-          <summary className="cursor-pointer text-sm font-semibold text-mute">
+          <summary className="text-sm font-semibold text-mute">
             위험 신호 없음 {clear.length}개 항목
           </summary>
           <p className="mt-1 mb-0 text-sm text-mute">

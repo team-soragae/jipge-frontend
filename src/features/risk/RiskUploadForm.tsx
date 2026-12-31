@@ -62,7 +62,7 @@ export function RiskUploadForm({ isBusy, isReading, onSubmit }: RiskUploadFormPr
         주소
         <AddressSearch selected={address} onSelect={setAddress} disabled={isBusy} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="동 (선택)">
           <TextInput name="dong" maxLength={20} placeholder="예: 101" />
         </Field>
@@ -78,7 +78,7 @@ export function RiskUploadForm({ isBusy, isReading, onSubmit }: RiskUploadFormPr
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
           onChange={handleFileChange}
-          className="rounded-[10px] border-[1.5px] border-dashed border-line bg-white p-4 text-sm font-normal"
+          className="rounded-[10px] border-[1.5px] border-dashed border-line bg-surface p-4 text-sm font-normal"
         />
       </Field>
       {(fileError || formError) && (

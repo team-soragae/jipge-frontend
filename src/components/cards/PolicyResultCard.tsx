@@ -34,7 +34,7 @@ function PolicyBlock({ policy }: { policy: PolicyItem }) {
 
       {policy.conditions.length > 0 && (
         <details className="mt-1.5">
-          <summary className="cursor-pointer text-sm font-semibold text-mute">조건별 판정</summary>
+          <summary className="text-sm font-semibold text-mute">조건별 판정</summary>
           <ul className="mt-1 mb-0 grid gap-1.5 p-0 text-sm">
             {policy.conditions.map((c) => (
               <li key={c.conditionId} className="list-none">

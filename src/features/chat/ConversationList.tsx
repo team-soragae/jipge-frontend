@@ -38,7 +38,7 @@ export function ConversationList({
   onLoadMore,
 }: ConversationListProps) {
   return (
-    <aside className="flex min-h-0 flex-col border-r border-line bg-sand/50 p-3">
+    <aside className="flex h-full min-h-0 flex-col p-4">
       <Button variant="primary" className="mb-3 w-full" onClick={onNewChat} disabled={isBusy}>
         새 대화
       </Button>
@@ -75,8 +75,10 @@ export function ConversationList({
                   onClick={() => onSelect(c.id)}
                   disabled={isBusy || isActive}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm ${
-                    isActive ? 'bg-white font-bold' : 'hover:bg-white'
+                  className={`min-w-0 flex-1 truncate rounded-xl px-3 py-2.5 text-left text-sm ${
+                    isActive
+                      ? 'bg-glass-2 font-bold shadow-[inset_3px_0_0_var(--color-coral)]'
+                      : 'hover:bg-glass'
                   }`}
                 >
                   {title}
@@ -86,7 +88,7 @@ export function ConversationList({
                   onClick={() => onDelete(c)}
                   disabled={isBusy || deletingId === c.id}
                   aria-label={`${title} 대화 삭제`}
-                  className="shrink-0 rounded-md px-1.5 py-1 text-xs text-mute hover:bg-white hover:text-bad disabled:opacity-40"
+                  className="shrink-0 rounded-md px-1.5 py-1 text-xs text-mute hover:bg-glass hover:text-bad disabled:opacity-40"
                 >
                   {deletingId === c.id ? '삭제 중' : '삭제'}
                 </button>

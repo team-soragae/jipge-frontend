@@ -41,7 +41,7 @@ function ChipGroup<T extends string>({ legend, options, selected, onToggle }: Ch
               className={`min-h-9 rounded-full border px-3 text-sm ${
                 isSelected
                   ? 'border-coral bg-coral-soft font-bold text-coral-ink'
-                  : 'border-line bg-white'
+                  : 'border-line bg-surface'
               }`}
             >
               {label}
@@ -196,7 +196,7 @@ export function StartPanel({ onAsk, onStart, prefill = EMPTY_PREFILL, isBusy }: 
             type="button"
             disabled={isBusy}
             onClick={() => onAsk(item.q)}
-            className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-left font-semibold hover:border-coral hover:text-coral-ink disabled:opacity-60"
+            className="rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left font-semibold hover:border-coral hover:text-coral-ink disabled:opacity-60"
           >
             {item.q}
             <small className="block font-normal text-mute">{item.hint}</small>

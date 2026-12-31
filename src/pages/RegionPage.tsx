@@ -71,7 +71,7 @@ export function RegionPage() {
       <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">
           <form className="grid gap-3" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <Field label="보증금 상한(원)">
                 <TextInput name="maxDepositKrw" inputMode="numeric" placeholder="예: 30,000,000" />
               </Field>
@@ -138,7 +138,7 @@ export function RegionPage() {
                       className={`min-h-9 rounded-full border px-3 text-sm ${
                         rank >= 0
                           ? 'border-coral bg-coral-soft font-bold text-coral-ink'
-                          : 'border-line bg-white'
+                          : 'border-line bg-surface'
                       }`}
                     >
                       {rank >= 0 ? `${rank + 1}. ` : ''}

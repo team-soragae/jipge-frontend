@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@/features/chat/types';
 import { CardRenderer } from '@/components/cards/CardRenderer';
-import { LogoMark } from '@/components/layout/Logo';
+import { CrabAvatar } from '@/features/crab/CrabAvatar';
 import { Button } from '@/components/ui/Button';
 
 interface MessageListProps {
@@ -17,16 +17,14 @@ export function MessageList({ messages, onRetry }: MessageListProps) {
       {messages.map((m) =>
         m.role === 'USER' ? (
           <li key={m.id} className="mx-auto mb-4 flex max-w-[720px] justify-end">
-            <p className="m-0 max-w-[88%] rounded-2xl rounded-tr-sm bg-ink px-4 py-3 whitespace-pre-wrap text-white">
+            <p className="m-0 max-w-[82%] rounded-[20px] rounded-br-md bg-coral px-4 py-3 leading-normal whitespace-pre-wrap text-on-coral">
               {m.content}
             </p>
           </li>
         ) : (
           <li key={m.id} className="mx-auto mb-4 flex max-w-[720px] gap-2.5">
-            <span className="flex-none">
-              <LogoMark size={32} />
-            </span>
-            <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-sand px-4 py-3">
+            <CrabAvatar size={40} className="-mt-1 size-9 flex-none md:size-10" />
+            <div className="max-w-[88%] min-w-0 rounded-[20px] rounded-tl-md border border-glass-line bg-glass-2 px-4 py-3 leading-relaxed">
               {m.components.map((c) => (
                 <CardRenderer key={c.componentId} component={c} siblings={m.components} />
               ))}

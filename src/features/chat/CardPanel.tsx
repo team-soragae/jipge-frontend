@@ -17,10 +17,7 @@ interface CardPanelProps {
 export function CardPanel({ cards, isMember, canPin }: CardPanelProps) {
   const location = useLocation();
   return (
-    <aside
-      className="min-h-0 overflow-y-auto border-l border-line px-4.5 py-4"
-      aria-label="대화 정리 카드"
-    >
+    <aside className="h-full min-h-0 overflow-y-auto px-4.5 py-4" aria-label="대화 정리 카드">
       <h2 className="m-0 mb-2 text-sm font-bold text-mute">핀한 카드</h2>
       {isMember ? (
         <PinnedCardList />
