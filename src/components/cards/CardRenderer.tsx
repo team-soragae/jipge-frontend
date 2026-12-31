@@ -104,7 +104,7 @@ export function CardRenderer({
 
   return (
     <article
-      className={`mb-3.5 rounded-2xl border border-line bg-surface px-4 py-3.5 ${isSuperseded ? 'opacity-70' : ''}`}
+      className={`jg-selectable mb-3.5 rounded-2xl border border-line bg-surface px-4 py-3.5 ${isSuperseded ? 'opacity-70' : ''}`}
     >
       <div className="mb-1.5 flex items-center gap-2">
         <span className="rounded-full bg-sea-soft px-2 py-0.5 text-xs font-bold text-sea">

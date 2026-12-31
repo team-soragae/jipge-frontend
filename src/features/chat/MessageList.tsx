@@ -13,7 +13,7 @@ interface MessageListProps {
 export function MessageList({ messages, onRetry }: MessageListProps) {
   const lastId = messages.at(-1)?.id;
   return (
-    <ol className="m-0 list-none p-0" aria-live="polite">
+    <ol className="jg-selectable m-0 list-none p-0" aria-live="polite">
       {messages.map((m) =>
         m.role === 'USER' ? (
           <li key={m.id} className="mx-auto mb-4 flex max-w-[720px] justify-end">

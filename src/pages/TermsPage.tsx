@@ -20,7 +20,7 @@ export function TermsPage() {
 
   return (
     <PageContainer>
-      <Box className="mx-auto mt-6 max-w-[640px]">
+      <Box className="jg-selectable mx-auto mt-6 max-w-[640px]">
         <h1 className="m-0 mb-3 text-3xl font-extrabold tracking-tight">{title}</h1>
         <p className="mt-0 mb-5 text-mute">약관 본문을 준비하고 있어요.</p>
         <Link to={ROUTES.main} className="text-sm text-mute underline">
