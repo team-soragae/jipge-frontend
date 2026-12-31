@@ -51,7 +51,7 @@ export function AddressSearch({ selected, onSelect, disabled }: AddressSearchPro
 
   if (selected) {
     return (
-      <div className="flex items-start justify-between gap-2 rounded-[10px] border border-line bg-white px-3 py-2">
+      <div className="flex items-start justify-between gap-2 rounded-[10px] border border-line bg-surface px-3 py-2">
         <div className="text-sm">
           <b>{selected.roadAddress}</b>
           {selected.buildingName && ` ${selected.buildingName}`}
@@ -98,7 +98,7 @@ export function AddressSearch({ selected, onSelect, disabled }: AddressSearchPro
               <button
                 type="button"
                 onClick={() => onSelect(c)}
-                className="w-full rounded-[10px] border border-line bg-white px-3 py-2 text-left text-sm hover:border-coral"
+                className="w-full rounded-[10px] border border-line bg-surface px-3 py-2 text-left text-sm hover:border-coral"
               >
                 <b>{c.roadAddress}</b>
                 {c.buildingName && ` ${c.buildingName}`}

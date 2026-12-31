@@ -77,12 +77,12 @@ function HistoryRow({ item }: { item: RiskHistoryItem }) {
     enabled: isOpen,
   });
   return (
-    <li className="list-none rounded-2xl border border-line bg-white px-4 py-3">
+    <li className="list-none rounded-2xl border border-line bg-surface px-4 py-3">
       <button
         type="button"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((v) => !v)}
-        className="grid w-full cursor-pointer gap-0.5 border-0 bg-transparent p-0 text-left"
+        className="grid w-full gap-0.5 border-0 bg-transparent p-0 text-left"
       >
         <span className="flex items-center gap-2">
           <span className={`text-[13px] font-bold ${RISK_LEVEL_TONE[item.overallLevel]}`}>

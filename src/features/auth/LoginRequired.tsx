@@ -12,7 +12,7 @@ export function LoginRequired({ feature }: { feature: string }) {
       <p className="mt-1.5 mb-4 text-mute">{feature}은(는) 회원만 쓸 수 있어요.</p>
       <Link
         to={`${ROUTES.login}?returnTo=${encodeURIComponent(returnTo)}`}
-        className="inline-flex min-h-10 items-center rounded-[10px] bg-coral px-4 font-semibold text-white"
+        className="inline-flex min-h-10 items-center rounded-[10px] bg-coral px-4 font-semibold text-on-coral"
       >
         로그인하러 가기
       </Link>

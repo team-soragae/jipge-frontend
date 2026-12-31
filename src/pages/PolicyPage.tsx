@@ -65,7 +65,7 @@ export function PolicyPage() {
       <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">
           <form className="grid gap-3" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <Field label="생년월일">
                 <TextInput name="birthDate" type="date" />
               </Field>
@@ -73,7 +73,7 @@ export function PolicyPage() {
                 <TextInput placeholder="예: 서울 관악구" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <Field label="주택 소유">
                 <Select name="ownsHome" defaultValue="">
                   <option value="">모름</option>
@@ -89,7 +89,7 @@ export function PolicyPage() {
                 </Select>
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <Field label="월 소득(원)">
                 <TextInput
                   name="householdMonthlyKrw"
@@ -101,7 +101,7 @@ export function PolicyPage() {
                 <TextInput name="generalKrw" inputMode="numeric" placeholder="예: 30,000,000" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <Field label="혼인 상태">
                 <Select name="maritalStatus" defaultValue="">
                   <option value="">모름</option>
@@ -114,7 +114,7 @@ export function PolicyPage() {
                 <TextInput name="carValueKrw" inputMode="numeric" placeholder="없으면 0" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <Field label="보증금(원)">
                 <TextInput name="depositKrw" inputMode="numeric" />
               </Field>

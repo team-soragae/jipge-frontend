@@ -44,7 +44,7 @@ export function LoginPage() {
         <a
           href={googleLoginUrl(returnTo)}
           onClick={() => saveReturnTo(returnTo)}
-          className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white font-bold hover:border-mute"
+          className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface font-bold hover:border-mute"
         >
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
             <path

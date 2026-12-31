@@ -18,11 +18,11 @@ export function ConfirmBox({
   isPending,
 }: ConfirmBoxProps) {
   return (
-    <div role="alertdialog" className="mt-2 rounded-xl border border-bad/40 bg-white p-3 text-sm">
+    <div role="alertdialog" className="mt-2 rounded-xl border border-bad/40 bg-surface p-3 text-sm">
       <div className="mb-2.5">{children}</div>
       <div className="flex gap-2">
         <Button
-          className="border-bad bg-bad text-white hover:brightness-95"
+          className="border-bad bg-bad text-on-coral hover:brightness-95"
           onClick={onConfirm}
           disabled={isPending}
         >
