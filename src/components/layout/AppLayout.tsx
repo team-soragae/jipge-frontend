@@ -71,7 +71,7 @@ export function AppLayout() {
   );
 
   return (
-    <div className="relative isolate grid h-full grid-rows-[auto_minmax(0,1fr)]">
+    <div className="relative isolate grid h-full grid-cols-1 grid-rows-[auto_minmax(0,1fr)]">
       <SeaBackground />
       <ClickRipple />
       <ScrollIndicator />
