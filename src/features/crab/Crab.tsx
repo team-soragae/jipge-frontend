@@ -21,7 +21,7 @@ interface CrabProps {
   ref?: Ref<CrabHandle>;
 }
 
-/** 집게 소라게 캐릭터. 누르면 인사하고, 3번 연속이면 간지러워하고, 6번이면 어지러워한다. */
+/** 집게 소라게 캐릭터. 누르면 인사하고, 2번 연속이면 간지러워하고, 3번이면 어지러워한다(어지러운 동안은 클릭을 받지 않는다). */
 export function Crab({
   size,
   mood = 'idle',
