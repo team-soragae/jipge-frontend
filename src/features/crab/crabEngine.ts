@@ -78,9 +78,11 @@ const HIDE_KEYS = ['S2', 'S3', 'S4'] as const;
 type HideKey = (typeof HIDE_KEYS)[number];
 
 const EYE = `<g class="open"><ellipse rx="33" ry="42" fill="url(#jg-eg)"/><circle cx="-12" cy="-16" r="9.5" fill="#fff" opacity=".92"/><circle cx="11" cy="13" r="4" fill="#fff" opacity=".55"/></g>`;
+/** 어지러울 때 눈: 빙글빙글 도는 소용돌이(@@). 반원을 점점 크게 이어 붙여 그린다. */
+const DIZZY_EYE = `<g class="dz" opacity="0"><path transform="translate(-6 0)" d="M0 0a6 6 0 0 1 12 0a12 12 0 0 1-24 0a18 18 0 0 1 36 0a24 24 0 0 1-48 0a30 30 0 0 1 60 0" stroke="#1a0e0b" stroke-width="6.5" fill="none" stroke-linecap="round"/></g>`;
 const FACE = `<svg class="cp face" viewBox="0 0 1024 1024" aria-hidden="true"><defs><radialGradient id="jg-eg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#43291f"/><stop offset="1" stop-color="#110907"/></radialGradient></defs>
 <g class="blush" opacity="0"><ellipse cx="384" cy="610" rx="34" ry="17" fill="#ff6f5e" opacity=".5"/><ellipse cx="688" cy="610" rx="34" ry="17" fill="#ff6f5e" opacity=".5"/></g>
-${[0, 1].map(() => `<g class="eye">${EYE}<path class="happy" d="M-28 10 Q0 -24 28 10" stroke="#1a0e0b" stroke-width="11" fill="none" stroke-linecap="round" opacity="0"/></g>`).join('')}
+${[0, 1].map(() => `<g class="eye">${EYE}<path class="happy" d="M-28 10 Q0 -24 28 10" stroke="#1a0e0b" stroke-width="11" fill="none" stroke-linecap="round" opacity="0"/>${DIZZY_EYE}</g>`).join('')}
 <path class="mouth" stroke="#7a240e" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>`;
 /** 껍데기에 숨은 그림 위의 얼굴: S2는 몸통 위 작은 얼굴, S3·S4는 어둠 속 눈빛 */
 const HE = (x: number, y: number, s: number, dark = false) =>
@@ -90,6 +92,8 @@ const HFACE = `<svg class="cp hface" viewBox="0 0 1024 1024" aria-hidden="true">
 <g class="hf" data-k="S3">${HE(442, 540, 0.5, true)}${HE(526, 540, 0.5, true)}</g>
 <g class="hf" data-k="S4">${HE(440, 600, 0.55, true)}${HE(528, 600, 0.55, true)}</g></svg>`;
 
+/** 어지러움 동작 길이(ms) */
+const DIZZY_MS = 2600;
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ENV = (e: number, T: number) => Math.sin(Math.PI * Math.min(1, e / T)) ** 0.7;
 const now = () => performance.now() / 1000;
@@ -166,6 +170,8 @@ export class CrabRig {
   private tr: Record<Side, Transition | null> = { L: null, R: null };
   private im: Record<Side, Record<ClawKey, HTMLImageElement[]>>;
   private pokes: number[] = [];
+  /** 어지러움이 끝날 때까지(초, now 기준) 클릭을 받지 않는다 */
+  private clickLockUntil = 0;
   private body: Record<BodySpring, Spring> = {
     y: new Spring(0, 160, 12),
     x: new Spring(0, 260, 14),
@@ -205,6 +211,7 @@ export class CrabRig {
     eyes: SVGGElement[];
     eo: SVGGElement[];
     eh: SVGPathElement[];
+    dz: SVGGElement[];
     mouth: SVGPathElement;
     blush: SVGGElement;
     prop: HTMLElement;
@@ -249,6 +256,7 @@ export class CrabRig {
       eyes: qa('.face .eye'),
       eo: qa('.face .eye .open'),
       eh: qa('.face .eye .happy'),
+      dz: qa('.face .eye .dz'),
       mouth: q('.mouth'),
       blush: q('.blush'),
       prop: q('.prop'),
@@ -369,15 +377,20 @@ export class CrabRig {
   private handleClick = (e: MouseEvent) => {
     e.stopPropagation();
     const t = now();
-    this.pokes = this.pokes.filter((x) => t - x < 1.6);
+    // 어지러워하는 동안에는 클릭을 받지 않는다(끝나야 다시 반응).
+    if (t < this.clickLockUntil) return;
+    // 앞 클릭과 0.5초 안이면 연속 클릭으로 센다: 1번 인사, 2번 간지러움, 3번 어지러움.
+    const last = this.pokes.at(-1);
+    if (last === undefined || t - last > 0.5) this.pokes = [];
     this.pokes.push(t);
     const n = this.pokes.length;
-    if (n >= 6) {
-      this.set('dizzy', 2000);
-      this.speak('어지러워~', 2000);
+    if (n >= 3) {
+      this.set('dizzy', DIZZY_MS);
+      this.speak('어지러워~', DIZZY_MS);
       this.body.r.v += 320;
       this.pokes = [];
-    } else if (n >= 3) {
+      this.clickLockUntil = t + DIZZY_MS / 1000;
+    } else if (n === 2) {
       this.set('pet', 1500);
       this.speak('히히 간지러워!', 1500);
     } else {
@@ -607,8 +620,8 @@ export class CrabRig {
       aL = 6 * Math.sin(t * 12) * calm;
     }
     if (st === 'dizzy') {
-      lx = Math.cos(t * 9) * 0.9;
-      ly = Math.sin(t * 9) * 0.9;
+      lx = Math.cos(t * 4) * 0.25;
+      ly = Math.sin(t * 4) * 0.2;
       mc = -0.2;
       mo = 0.3;
       mw = 0.7;
@@ -638,7 +651,7 @@ export class CrabRig {
       this.blinkAt = t + 2.2 + Math.random() * 3.3;
       this.blinkUntil = t + 0.12;
     }
-    const blink = t < this.blinkUntil ? 0.08 : 1;
+    const blink = t < this.blinkUntil && st !== 'dizzy' ? 0.08 : 1;
     const targets: Partial<Record<FaceSpring, number>> = {
       lx,
       ly,
@@ -673,6 +686,13 @@ export class CrabRig {
     );
     n.eo.forEach((g) => g.setAttribute('opacity', String(1 - sp.hp.x)));
     n.eh.forEach((g) => g.setAttribute('opacity', String(sp.hp.x)));
+    // 어지러우면 보통 눈 대신 소용돌이 눈을 돌린다
+    const isDizzy = st === 'dizzy';
+    if (isDizzy) n.eo.forEach((g) => g.setAttribute('opacity', '0'));
+    n.dz.forEach((g, i) => {
+      g.setAttribute('opacity', isDizzy ? '1' : '0');
+      if (isDizzy) g.setAttribute('transform', `rotate(${(t * 540 + i * 90) % 360})`);
+    });
     n.blush.setAttribute('opacity', String(sp.bl.x));
     const cx = 531,
       cy = 624,
