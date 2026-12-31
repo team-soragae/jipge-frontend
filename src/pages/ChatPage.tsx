@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type {
@@ -32,6 +40,8 @@ import {
 } from '@/features/chat/chatApi';
 import { ConversationList } from '@/features/chat/ConversationList';
 import { MessageList } from '@/features/chat/MessageList';
+import { FollowUpChips } from '@/features/chat/FollowUpChips';
+import { followUpsFor } from '@/features/chat/followUps';
 import { StartPanel } from '@/features/chat/StartPanel';
 import {
   CONVERSATIONS_KEY,
@@ -63,6 +73,11 @@ const readAsk = (state: unknown): string =>
     ? state.ask
     : '';
 
+/** 맨 아래에서 이만큼(px) 안쪽이면 "맨 아래에 있다"고 본다. */
+const BOTTOM_SLACK_PX = 80;
+/** 입력창이 늘어나는 최대 높이(약 6줄). 넘으면 입력창 안에서 스크롤한다. */
+const INPUT_MAX_HEIGHT_PX = 152;
+
 const chatPath = (conversationId: string) => `${ROUTES.chat}/${encodeURIComponent(conversationId)}`;
 
 /**
@@ -77,6 +92,8 @@ const chatPath = (conversationId: string) => `${ROUTES.chat}/${encodeURIComponen
  * 핀은 다음 단계(frontend #12)에서 붙인다.
  * 배치(디자인 시안 v10): 1280px 이상은 목록·대화·카드 세 칸, 1024px 이상은 대화·카드 두 칸(목록은 서랍),
  * 그보다 좁으면 대화 한 칸에 목록은 왼쪽 서랍, 카드는 아래 시트로 연다.
+ * 자동 스크롤: 맨 아래를 보고 있으면 보내기·답변·카드가 올 때 따라 내려간다. 위로 올려 읽는 중이면 두고
+ * "맨 아래로" 버튼만 띄운다. 보내거나 지난 대화를 열면 맨 아래로 간다.
  */
 export function ChatPage() {
   const { conversationId: routeId = null } = useParams();
@@ -114,6 +131,18 @@ export function ChatPage() {
   const [crabMood, setCrabMood] = useState<CrabMood>('idle');
   const [crabReact, setCrabReact] = useState<CrabReaction | null>(null);
   const lastCardReactionRef = useRef<CrabReaction | null>(null);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
+  /** 대화 위에 떠 있는 입력 영역. 높이만큼 대화 아래 여백을 두고, 그 위로 "맨 아래로" 버튼을 띄운다. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const [inputAreaHeight, setInputAreaHeight] = useState(88);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  /** 맨 아래를 보고 있는지. 스크롤할 때마다 갱신하고, 내용이 늘어날 때 따라 내려갈지 정한다. */
+  const isAtBottomRef = useRef(true);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const hasMessagesRef = useRef(false);
+  hasMessagesRef.current = messages.length > 0;
 
   /**
    * 지금 화면에 띄운 대화 id. 주소의 id와 다를 때만 기록을 불러온다.
@@ -208,6 +237,52 @@ export function ChatPage() {
 
   useTurnEvents(eventsUrl, handlers);
 
+  const scrollToBottom = (behavior: ScrollBehavior = 'auto') => {
+    const box = scrollRef.current;
+    if (!box) return;
+    isAtBottomRef.current = true;
+    setIsAtBottom(true);
+    box.scrollTo({ top: box.scrollHeight, behavior });
+  };
+
+  const handleScroll = () => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const isNear = box.scrollHeight - box.scrollTop - box.clientHeight <= BOTTOM_SLACK_PX;
+    isAtBottomRef.current = isNear;
+    setIsAtBottom(isNear);
+  };
+
+  // 글자·카드·칩이 붙어 내용 높이가 바뀌면, 맨 아래를 보고 있을 때만 따라 내려간다.
+  useEffect(() => {
+    const box = scrollRef.current;
+    const body = scrollBodyRef.current;
+    if (!box || !body) return;
+    const observer = new ResizeObserver(() => {
+      // 새 대화 시작 화면(메시지 없음)은 위에서부터 읽게 둔다.
+      if (isAtBottomRef.current && hasMessagesRef.current) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+
+  // 입력 영역 높이(줄 수·비회원 안내·화면 폭에 따라 바뀐다)를 잰다.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const observer = new ResizeObserver(() => setInputAreaHeight(form.offsetHeight));
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, []);
+
+  // 입력창 높이를 글 줄 수에 맞춘다(최대 약 6줄). 예시 질문으로 채워 들어온 글도 맞춘다.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, INPUT_MAX_HEIGHT_PX)}px`;
+  }, [draft]);
+
   /** 빈 새 대화로 되돌린다. 진행 중이던 기록 조회 응답은 버린다. */
   const resetChat = () => {
     loadSeqRef.current += 1;
@@ -271,6 +346,9 @@ export function ChatPage() {
         setTitle(detail.title);
         setStateVersion(detail.stateVersion);
         setMessages(toChatMessages(res.messages));
+        // 지난 대화는 마지막 메시지부터 보여 준다.
+        isAtBottomRef.current = true;
+        setIsAtBottom(true);
       })
       .catch((error: unknown) => {
         if (seq !== loadSeqRef.current) return;
@@ -312,6 +390,8 @@ export function ChatPage() {
     ]);
     setDraft('');
     setHistoryError(null);
+    // 내가 보낸 말풍선이 보이게 맨 아래로 간다. 이후 답변은 ResizeObserver가 따라간다.
+    requestAnimationFrame(() => scrollToBottom('smooth'));
     void acceptTurn(assistantId, crypto.randomUUID(), buildInput);
   };
 
@@ -402,6 +482,13 @@ export function ChatPage() {
     handleAsk(draft);
   };
 
+  /** Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합 중 Enter는 글자 확정이라 보내지 않는다. */
+  const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    handleAsk(draft);
+  };
+
   /**
    * 채팅 위험분석 카드의 분석이 끝나면 대화 메시지를 다시 불러와 결과 카드를 그린다(화면설계서 4.5).
    * 결과 카드는 입력 카드가 딸린 AI 메시지에 붙는다. 실패하면 화면을 그대로 둔다(결과는 S08 이력에 남는다).
@@ -448,6 +535,7 @@ export function ChatPage() {
     });
   };
   const cards = messages.flatMap((m) => m.components);
+  const followUps = isBusy ? [] : followUpsFor(messages);
 
   const conversationListPanel = (
     <ConversationList
@@ -491,7 +579,7 @@ export function ChatPage() {
       {isXl && (
         <div className="glass min-h-0 overflow-hidden rounded-[22px]">{conversationListPanel}</div>
       )}
-      <section className="glass grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[22px]">
+      <section className="glass grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-[22px]">
         <div className="flex items-center gap-2 border-b border-glass-line px-2.5 py-2 md:px-5 md:py-3">
           {!isXl && (
             <button
@@ -538,75 +626,114 @@ export function ChatPage() {
             </button>
           )}
         </div>
-        <div className="overflow-y-auto px-[clamp(12px,3vw,32px)] py-4">
-          {historyError && (
-            <p
-              role="alert"
-              className="mx-auto mb-3 max-w-[720px] rounded-2xl bg-sand px-4 py-3 text-sm font-semibold text-bad"
-            >
-              {historyError}
-            </p>
-          )}
-          {isHistoryLoading ? (
-            <p className="mx-auto max-w-[720px] text-sm text-mute">지난 대화를 불러오고 있어요.</p>
-          ) : messages.length ? (
-            <RiskCardContext value={riskCard}>
-              <MessageList messages={messages} onRetry={isBusy ? undefined : handleRetry} />
-            </RiskCardContext>
-          ) : prefill === null ? (
-            <p className="mx-auto max-w-[720px] text-sm text-mute">새 대화를 준비하고 있어요.</p>
-          ) : (
-            <StartPanel
-              // 프리필이 바뀌면(새 대화) 카드를 처음 값으로 다시 그린다.
-              key={conversationId ?? 'new'}
-              onAsk={handleAsk}
-              onStart={handleStart}
-              prefill={prefill}
-              isBusy={isBusy}
-            />
-          )}
-        </div>
-        <form onSubmit={handleSubmit} className="px-2.5 pt-1 pb-2.5 md:px-5 md:pb-4">
-          <div className="mx-auto flex max-w-[760px] items-end gap-2">
-            {isMd && crab}
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[18px] border border-glass-line bg-glass-2 py-1.5 pr-1.5 pl-4 focus-within:border-coral">
-              <input
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  if (crabMood === 'listen') setCrabMood('type');
-                  crabRef.current?.nod();
-                }}
-                onFocus={() => {
-                  if (!isBusy) setCrabMood('listen');
-                }}
-                onBlur={() => {
-                  if (crabMood === 'listen' || crabMood === 'type') setCrabMood('idle');
-                }}
-                // 첫 화면 예시 질문으로 들어왔으면 바로 고쳐 쓸 수 있게 한다.
-                autoFocus={draft !== ''}
-                aria-label="질문 입력"
-                autoComplete="off"
-                disabled={isBusy}
-                placeholder={isBusy ? '답변을 만들고 있어요' : '무엇이든 물어보세요'}
-                className="min-h-10 min-w-0 flex-1 bg-transparent text-base focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={isBusy || !draft.trim()}
-                aria-label="보내기"
-                className="grid size-[42px] flex-none place-items-center rounded-[13px] bg-coral text-on-coral disabled:opacity-40"
-              >
-                <Icon name="send" />
-              </button>
+        {/* GPT처럼 입력 영역이 대화 위에 떠 있다. 대화는 입력 상자 밑으로 지나가며 흐려진다(.jg-under-input). */}
+        <div
+          className="relative min-h-0"
+          style={{ '--chat-input-h': `${inputAreaHeight}px` } as CSSProperties}
+        >
+          <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="jg-under-input h-full overflow-y-auto px-[clamp(12px,3vw,32px)] pt-4 pb-[calc(var(--chat-input-h)+16px)]"
+          >
+            <div ref={scrollBodyRef}>
+              {historyError && (
+                <p
+                  role="alert"
+                  className="mx-auto mb-3 max-w-[720px] rounded-2xl bg-sand px-4 py-3 text-sm font-semibold text-bad"
+                >
+                  {historyError}
+                </p>
+              )}
+              {isHistoryLoading ? (
+                <p className="mx-auto max-w-[720px] text-sm text-mute">
+                  지난 대화를 불러오고 있어요.
+                </p>
+              ) : messages.length ? (
+                <RiskCardContext value={riskCard}>
+                  <MessageList
+                    messages={messages}
+                    streamingId={pendingId}
+                    onRetry={isBusy ? undefined : handleRetry}
+                  />
+                  <FollowUpChips questions={followUps} onAsk={handleAsk} />
+                </RiskCardContext>
+              ) : prefill === null ? (
+                <p className="mx-auto max-w-[720px] text-sm text-mute">
+                  새 대화를 준비하고 있어요.
+                </p>
+              ) : (
+                <StartPanel
+                  // 프리필이 바뀌면(새 대화) 카드를 처음 값으로 다시 그린다.
+                  key={conversationId ?? 'new'}
+                  onAsk={handleAsk}
+                  onStart={handleStart}
+                  prefill={prefill}
+                  isBusy={isBusy}
+                />
+              )}
             </div>
           </div>
-          {!isMember && (
-            <p className="mx-auto mt-1.5 mb-0 max-w-[760px] text-center text-xs text-mute md:pl-[92px] md:text-left">
-              비회원은 질문을 10회까지 할 수 있어요. 대화는 24시간 동안 유지돼요.
-            </p>
+          {!isAtBottom && messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => scrollToBottom('smooth')}
+              aria-label="맨 아래로"
+              className="absolute bottom-[calc(var(--chat-input-h)+10px)] left-1/2 z-10 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-line bg-surface shadow-md hover:text-coral-ink"
+            >
+              <Icon name="down" size={18} />
+            </button>
           )}
-        </form>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            className="pointer-events-none absolute inset-x-0 bottom-0 px-2.5 pt-1 pb-2.5 md:px-5 md:pb-4 [&>*]:pointer-events-auto"
+          >
+            <div className="mx-auto flex max-w-[760px] items-end gap-2">
+              {isMd && crab}
+              {/* 입력 상자: 대화 영역과 확실히 나뉘게 불투명 바탕·둥근 테두리·그림자를 준다. */}
+              <div className="flex min-w-0 flex-1 items-end gap-2 rounded-[28px] border border-line bg-surface py-2 pr-2 pl-5 shadow-[0_6px_24px_rgb(0_0_0/0.08)] transition-colors focus-within:border-coral">
+                <textarea
+                  ref={inputRef}
+                  rows={1}
+                  value={draft}
+                  onKeyDown={handleInputKeyDown}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    if (crabMood === 'listen') setCrabMood('type');
+                    crabRef.current?.nod();
+                  }}
+                  onFocus={() => {
+                    if (!isBusy) setCrabMood('listen');
+                  }}
+                  onBlur={() => {
+                    if (crabMood === 'listen' || crabMood === 'type') setCrabMood('idle');
+                  }}
+                  // 첫 화면 예시 질문으로 들어왔으면 바로 고쳐 쓸 수 있게 한다.
+                  autoFocus={draft !== ''}
+                  aria-label="질문 입력"
+                  autoComplete="off"
+                  disabled={isBusy}
+                  placeholder={isBusy ? '답변을 만들고 있어요' : '무엇이든 물어보세요'}
+                  className="block min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2 text-base leading-6 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isBusy || !draft.trim()}
+                  aria-label="보내기"
+                  className="grid size-10 flex-none place-items-center rounded-full bg-coral text-on-coral disabled:opacity-40"
+                >
+                  <Icon name="send" />
+                </button>
+              </div>
+            </div>
+            {!isMember && (
+              <p className="mx-auto mt-1.5 mb-0 max-w-[760px] text-center text-xs text-mute md:pl-[92px] md:text-left">
+                비회원은 질문을 10회까지 할 수 있어요. 대화는 24시간 동안 유지돼요.
+              </p>
+            )}
+          </form>
+        </div>
       </section>
       {isLg && <div className="glass min-h-0 overflow-hidden rounded-[22px]">{cardPanel}</div>}
       {!isXl && openPanel === 'list' && (

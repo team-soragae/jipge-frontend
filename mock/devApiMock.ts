@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
+import { handleChat } from './chatMock.ts';
 
 /**
  * M1 프론트 목업(`npm run dev:mock`에서만 켜짐).
@@ -12,8 +13,9 @@ import type { Plugin } from 'vite';
  * - 회원 프로필(#7): GET·PUT /api/v1/me/profile, DELETE …/financial, PATCH·DELETE /api/v1/me,
  *   민감정보 약관(GET /api/v1/terms에 SENSITIVE 추가, 동의·철회). 백엔드 #14·#15·#16 전까지
  * - 카드 핀(#12): GET·POST /api/v1/me/pins, DELETE /api/v1/me/pins/{pinId}.
- *   채팅이 실제 서버로 가므로 모르는 카드를 고정하면 기본 카드(props 없음)로 넣는다.
- * 채팅(대화·턴·턴 SSE)은 건드리지 않고 실제 서버(Vite 프록시)로 간다.
+ *   모르는 카드를 고정하면 기본 카드(props 없음)로 넣는다.
+ * - 채팅(새 대화·턴·턴 SSE·목업 대화 기록): mock/chatMock.ts. 새 대화는 목업이 만들고,
+ *   목업이 만들지 않은 대화는 실제 서버(Vite 프록시)로 간다.
  * 데이터는 모두 합성 값이다(common.md 6절).
  */
 
@@ -480,6 +482,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
 
   if (await handleProfile(req, res, path, method)) return;
   if (await handlePins(req, res, path, method)) return;
+  if (await handleChat(req, res, path, method)) return;
 
   if (method === 'POST' && (m = path.match(/^\/ai\/v1\/tools\/([^/]+)\/runs$/))) {
     const tool = m[1] as TabTool;
@@ -589,7 +592,7 @@ export function devApiMock(): Plugin {
         });
       });
       server.config.logger.info(
-        '  [mock] 탭 실행·결과 조회·등기부·회원 프로필·핀 API 목업이 켜졌어요',
+        '  [mock] 채팅·탭 실행·결과 조회·등기부·회원 프로필·핀 API 목업이 켜졌어요',
       );
     },
   };
