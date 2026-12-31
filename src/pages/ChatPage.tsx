@@ -487,11 +487,11 @@ export function ChatPage() {
   );
 
   return (
-    <div className="grid h-full gap-3.5 p-[clamp(8px,1.2vw,14px)] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[270px_minmax(0,1fr)_330px]">
+    <div className="grid h-full grid-cols-1 gap-3.5 p-[clamp(8px,1.2vw,14px)] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[270px_minmax(0,1fr)_330px]">
       {isXl && (
         <div className="glass min-h-0 overflow-hidden rounded-[22px]">{conversationListPanel}</div>
       )}
-      <section className="glass grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[22px]">
+      <section className="glass grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[22px]">
         <div className="flex items-center gap-2 border-b border-glass-line px-2.5 py-2 md:px-5 md:py-3">
           {!isXl && (
             <button

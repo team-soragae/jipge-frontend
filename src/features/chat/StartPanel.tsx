@@ -178,7 +178,7 @@ export function StartPanel({ onAsk, onStart, prefill = EMPTY_PREFILL, isBusy }: 
               {formError}
             </p>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" disabled={isBusy}>
               이 조건으로 시작
             </Button>
