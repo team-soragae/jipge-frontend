@@ -39,12 +39,13 @@ const CHIP_CLASS =
 /**
  * S01 메인(디자인 시안 v10 첫 화면).
  * 넓은 화면: 왼쪽 글·버튼·예시 질문, 오른쪽 큰 소라게. 폰: 소라게 → 제목 → 예시 질문(가로 스크롤),
- * 시작 버튼은 엄지가 닿는 아래쪽에 붙여 둔다.
+ * 시작 버튼은 엄지가 닿는 아래쪽에 붙여 둔다. 남는 높이는 소라게 위와 시작 버튼 위로 나눠 가운데에 오게 한다.
  */
 export function MainPage() {
   const { isMember } = useMe();
   const navigate = useNavigate();
   const isWide = useMediaQuery(MEDIA.lg);
+  const isTablet = useMediaQuery(MEDIA.md);
 
   const handleAsk = (ask: string) => {
     void navigate(ROUTES.chat, { state: { ask } });
@@ -68,9 +69,13 @@ export function MainPage() {
   return (
     <div className="h-full overflow-y-auto">
       <section className="mx-auto flex min-h-full max-w-[1280px] flex-col px-[clamp(20px,5vw,80px)] lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-8">
-        <div className="relative grid place-items-center pt-2 lg:order-2 lg:h-[min(560px,72vh)] lg:pt-0">
+        <div className="relative grid place-items-center pt-2 max-lg:mt-auto lg:order-2 lg:h-[min(560px,72vh)] lg:pt-0">
           {isWide && <div className="jg-mound" aria-hidden="true" />}
-          <Crab size={isWide ? 400 : 210} reaction={GREETING} className="relative lg:mb-10" />
+          <Crab
+            size={isWide ? 400 : isTablet ? 280 : 210}
+            reaction={GREETING}
+            className="relative lg:mb-10"
+          />
           {isWide && (
             // 서비스가 보여 주는 정보를 꾸밈으로 보여 주는 예시. 실제 결과가 아니라 화면 읽기에서 뺀다.
             <div aria-hidden="true">
@@ -122,7 +127,7 @@ export function MainPage() {
             <small className="mb-2.5 block text-[13px] font-semibold text-mute max-lg:hidden">
               이렇게 물어보세요
             </small>
-            <div className="-mx-[clamp(20px,5vw,80px)] flex gap-2 overflow-x-auto px-[clamp(20px,5vw,80px)] pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+            <div className="-mx-[clamp(20px,5vw,80px)] flex gap-2 overflow-x-auto px-[clamp(20px,5vw,80px)] pb-1 [scrollbar-width:none] max-lg:[&>:first-child]:ml-auto max-lg:[&>:last-child]:mr-auto lg:mx-0 lg:flex-wrap lg:px-0">
               {SAMPLE_ASKS.map((s) => (
                 <button
                   key={s.ask}
