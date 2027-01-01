@@ -68,7 +68,7 @@ export function RegionPage() {
         description="예산과 직장, 중요한 순서로 서울 동네를 좁혀요."
       />
       <MockNotice />
-      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">
           <form className="grid gap-3" onSubmit={handleSubmit}>
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

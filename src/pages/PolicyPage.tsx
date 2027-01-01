@@ -62,7 +62,7 @@ export function PolicyPage() {
         description="일부만 입력해도 돼요. 빠진 정보는 정책별로 알려드려요."
       />
       <MockNotice />
-      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">
           <form className="grid gap-3" onSubmit={handleSubmit}>
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

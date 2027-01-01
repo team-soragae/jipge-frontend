@@ -1,6 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import { handleChat } from './chatMock.ts';
+import {
+  HOUSING_COST_PROPS,
+  POLICY_PROPS,
+  REGION_PROPS,
+  handleChat,
+  riskProps,
+} from './chatMock.ts';
 
 /**
  * M1 프론트 목업(`npm run dev:mock`에서만 켜짐).
@@ -46,33 +52,12 @@ let seq = 0;
 const nextId = (prefix: string) =>
   `${prefix}_MOCK${Date.now().toString(36)}${(++seq).toString(36)}`;
 
+/** 결과 조회 output. 화면이 카드 props로 그대로 쓰므로 카드 형식(채팅 목업과 같은 합성 값)으로 둔다. */
 const OUTPUTS: Record<TabTool | 'analyze_risk', Record<string, unknown>> = {
-  recommend_regions: {
-    regions: [
-      {
-        rank: 1,
-        regionName: '동대문구 청량리동',
-        commuteMinutes: 31,
-        recommendedRentType: 'MONTHLY',
-      },
-      { rank: 2, regionName: '성북구 정릉동', commuteMinutes: 38, recommendedRentType: 'SIMILAR' },
-      { rank: 3, regionName: '관악구 신림동', commuteMinutes: 35, recommendedRentType: 'JEONSE' },
-    ],
-  },
-  judge_eligibility: {
-    policies: [
-      { policyId: 'MOLIT_YOUTH_RENT', status: 'NEEDS_INFO' },
-      { policyId: 'SEOUL_YOUTH_RENT', status: 'ELIGIBLE', monthlyAmountKrw: 200000 },
-    ],
-  },
-  compare_housing_cost: { beforeMonthlyKrw: 600000, afterMonthlyKrw: 400000 },
-  analyze_risk: {
-    overallLevel: 'CHECK_NEEDED',
-    counts: { signal: 0, checkNeeded: 2, unknown: 1 },
-    addressMasked: '마포구 월드컵로',
-    issuedDate: '2026-12-15',
-    issuedDateWarning: false,
-  },
+  recommend_regions: REGION_PROPS,
+  judge_eligibility: POLICY_PROPS,
+  compare_housing_cost: HOUSING_COST_PROPS,
+  analyze_risk: riskProps('CHECK_NEEDED'),
 };
 
 const RULE_VERSION: Partial<Record<MockResult['tool'], string>> = {
