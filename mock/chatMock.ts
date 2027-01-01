@@ -287,7 +287,7 @@ function pickScenario(text: string): Scenario {
       answer:
         '등기부등본 PDF를 올려 주시면 읽은 값을 먼저 보여 드릴게요. 값을 확인한 뒤에 분석해요.',
     };
-  if (has('만약', '바뀌면', '낮추면', '올리면'))
+  if (has('만약', '바뀌면', '낮추면', '올리면', '되면', '이면', '살면'))
     return {
       steps: ['조건을 바꿔서 다시 따져 보고 있어요'],
       card: card('WhatIfResultCard', WHAT_IF_PROPS),
@@ -299,6 +299,16 @@ function pickScenario(text: string): Scenario {
       steps: ['지원 전후 주거비를 계산하고 있어요'],
       card: card('HousingCostCompareCard', HOUSING_COST_PROPS),
       answer: '지원을 받기 전과 후의 한 달 주거비를 비교했어요.',
+    };
+  if (has('자격', '신청 방법', '원문'))
+    return {
+      steps: ['공고 원문에서 찾고 있어요'],
+      card: null,
+      answer: [
+        '공고 원문에서 찾은 문단이에요. 찾으시는 내용이 아니라면 공고 자료에 없는 내용일 수 있어요.',
+        '■ 2027년 1차 청년 매입임대주택 입주자 모집 공고(합성), 20쪽, 신청 자격\n공고일 기준 무주택자이고 만 19세 이상 39세 이하인 사람(합성 문단).\n원문: https://example.com/notices/youth-rental-2027-1.pdf',
+        '■ 청년 매입임대 안내(합성), 3쪽\n소득·자산 기준은 공고마다 달라요(합성 문단).\n원문: https://example.com/guides/youth-rental.pdf).',
+      ].join('\n\n'),
     };
   if (has('공고', '모집', '임대'))
     return {
