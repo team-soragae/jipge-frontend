@@ -53,7 +53,7 @@ const nextId = (prefix: string) =>
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const TODAY = '2026-12-31';
 
-// ── 카드 합성 데이터(src/components/cards/cardProps.ts 형식) ──
+// ── 카드 합성 데이터(src/components/cards/cardProps.ts 형식). 탭 실행 목업(devApiMock)도 같이 쓴다 ──
 
 const card = (type: string, props: Json, hasResult = true): Json => ({
   componentId: nextId('cmp'),
@@ -100,7 +100,7 @@ const region = (
   strengthFactors: rank === 1 ? ['COMMUTE', 'COST'] : ['CONVENIENCE'],
 });
 
-const REGION_PROPS: Json = {
+export const REGION_PROPS: Json = {
   regions: [
     region(1, '동대문구', '청량리동', 31, [10000000, 550000], 180000000),
     region(2, '성북구', '정릉동', 38, [10000000, 480000], 160000000),
@@ -111,7 +111,7 @@ const REGION_PROPS: Json = {
   workLocation: { kind: 'STATION', label: '강남역' },
 };
 
-const POLICY_PROPS: Json = {
+export const POLICY_PROPS: Json = {
   policies: [
     {
       policyId: 'SEOUL_YOUTH_RENT',
@@ -190,7 +190,7 @@ const NOTICE_PROPS: Json = {
   ],
 };
 
-const HOUSING_COST_PROPS: Json = {
+export const HOUSING_COST_PROPS: Json = {
   comparisons: [
     {
       policyId: 'SEOUL_YOUTH_RENT',
@@ -210,7 +210,7 @@ const WHAT_IF_PROPS: Json = {
   assumptions: [{ path: 'conditions.lease.monthlyRentKrw', label: '월세', valueText: '45만 원' }],
 };
 
-const riskProps = (overallLevel: 'SIGNAL' | 'CHECK_NEEDED' | 'NO_SIGNAL'): Json => {
+export const riskProps = (overallLevel: 'SIGNAL' | 'CHECK_NEEDED' | 'NO_SIGNAL'): Json => {
   const findings =
     overallLevel === 'NO_SIGNAL'
       ? []

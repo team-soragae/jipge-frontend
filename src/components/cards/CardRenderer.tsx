@@ -8,6 +8,7 @@ import {
   asRiskReportProps,
   asWhatIfProps,
 } from './cardProps';
+import { CardErrorBoundary } from './CardErrorBoundary';
 import { HousingCostCompareCard } from './HousingCostCompareCard';
 import { NoticeListCard } from './NoticeListCard';
 import { PolicyResultCard } from './PolicyResultCard';
@@ -22,6 +23,7 @@ import { WhatIfResultCard } from './WhatIfResultCard';
  * - 서버 문자열을 HTML로 실행하지 않는다.
  * - registry 키는 type + schemaVersion. 모르는 조합이나 형식이 맞지 않는 props는 fallbackText만 보여 준다
  *   (Agent 인터페이스 명세 6.2).
+ * - 형식 검사를 통과했어도 카드가 그리다 오류를 내면 CardErrorBoundary가 그 카드만 안내 문구로 바꾼다.
  */
 const CARD_LABEL: Record<CardType, string> = {
   ConditionInputCard: '조건 입력',
@@ -117,7 +119,19 @@ export function CardRenderer({
         )}
         {actions}
       </div>
-      {body ?? (
+      {body ? (
+        // props 형식이 달라 카드가 오류를 내도 이 카드 자리만 안내 문구로 바꾼다(화면 전체가 꺼지지 않게).
+        <CardErrorBoundary
+          key={component.componentId}
+          fallback={
+            <p className="m-0 text-sm text-mute">
+              {component.fallbackText ?? '결과를 표시하지 못했어요.'}
+            </p>
+          }
+        >
+          {body}
+        </CardErrorBoundary>
+      ) : (
         <p className="m-0 text-sm text-mute">
           {component.fallbackText ?? '카드 내용을 준비하고 있어요.'}
         </p>

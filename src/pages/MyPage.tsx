@@ -70,7 +70,7 @@ export function MyPage() {
           {errorMessage(signOut.error)}
         </p>
       )}
-      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div className="grid gap-4">
           <Box>
             <h2 className="m-0 mb-3 text-lg font-bold">핀한 카드</h2>

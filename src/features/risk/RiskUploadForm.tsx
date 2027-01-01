@@ -56,7 +56,7 @@ export function RiskUploadForm({ isBusy, isReading, onSubmit }: RiskUploadFormPr
   };
 
   return (
-    <form className="grid gap-3" onSubmit={handleSubmit}>
+    <form className="grid grid-cols-1 gap-3" onSubmit={handleSubmit}>
       {/* 버튼이 여러 개라 Field(label)로 감싸지 않는다. label 글자를 누르면 첫 버튼이 눌린다. */}
       <div className="grid gap-1 text-[13px] font-semibold text-mute">
         주소
@@ -78,7 +78,7 @@ export function RiskUploadForm({ isBusy, isReading, onSubmit }: RiskUploadFormPr
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
           onChange={handleFileChange}
-          className="rounded-[10px] border-[1.5px] border-dashed border-line bg-surface p-4 text-sm font-normal"
+          className="w-full min-w-0 rounded-[10px] border-[1.5px] border-dashed border-line bg-surface p-4 text-sm font-normal"
         />
       </Field>
       {(fileError || formError) && (
