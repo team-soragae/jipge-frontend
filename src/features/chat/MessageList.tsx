@@ -4,6 +4,7 @@ import { CardRenderer } from '@/components/cards/CardRenderer';
 import { CrabAvatar } from '@/features/crab/CrabAvatar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { LinkifiedText } from './LinkifiedText';
 import { copyText } from '@/features/chat/copyText';
 
 interface MessageListProps {
@@ -57,7 +58,7 @@ export function MessageList({ messages, streamingId = null, onRetry }: MessageLi
                 ))}
                 {m.content ? (
                   <p className="m-0 whitespace-pre-wrap">
-                    {m.content}
+                    <LinkifiedText text={m.content} />
                     {isStreaming && <span className="jg-caret" aria-hidden="true" />}
                   </p>
                 ) : (
