@@ -5,6 +5,7 @@ import { useMe } from '@/features/auth/useMe';
 import { CrabAvatar } from '@/features/crab/CrabAvatar';
 import { SurveyLink } from '@/features/testMode/TestNotice';
 import { TestModeGate } from '@/features/testMode/TestModeGate';
+import { TestNoticePopup } from '@/features/testMode/TestNoticePopup';
 import { ThemeSwitcher } from '@/features/theme/ThemeSwitcher';
 import { ICON_BUTTON_CLASS, Icon } from '@/components/ui/Icon';
 import { ClickRipple } from './ClickRipple';
@@ -130,6 +131,7 @@ export function AppLayout() {
           <Outlet />
         </TestModeGate>
       </main>
+      <TestNoticePopup />
     </div>
   );
 }
