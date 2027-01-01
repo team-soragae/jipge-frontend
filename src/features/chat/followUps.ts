@@ -16,7 +16,7 @@ const BY_CARD: Partial<Record<CardType, string[]>> = {
     '조건이 바뀌면 받을 수 있어?',
     '이 조건에 맞는 공고 찾아 줘',
   ],
-  NoticeListCard: ['이 공고 신청 자격 알려 줘', '비슷한 공고 더 찾아 줘'],
+  NoticeListCard: ['이 공고 신청 자격 알려 줘', '다른 구 공고도 찾아 줘'],
   HousingCostCompareCard: ['보증금을 낮추면 어떻게 돼?', '관리비까지 합쳐서 비교해 줘'],
   RiskReviewCard: ['계약 전에 뭘 더 확인해야 해?', '등기부에서 꼭 봐야 할 곳 알려 줘'],
   RiskReportCard: ['계약 전에 뭘 더 확인해야 해?', '등기부에서 꼭 봐야 할 곳 알려 줘'],
