@@ -6,7 +6,7 @@
  * 켜지면: 비회원은 로그인 화면으로 보내고, 대화 삭제 버튼을 숨기고, 동의 화면에 대화 수집 동의를 더하고,
  * 탈퇴 안내 문구를 테스트 정책으로 바꾸고, 헤더에 설문 버튼을 보여 준다.
  */
-const TEST_MODE_ON = false;
+const TEST_MODE_ON = true;
 
 export const IS_TEST_MODE = TEST_MODE_ON || import.meta.env.VITE_TEST_MODE === 'true';
 
