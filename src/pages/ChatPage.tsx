@@ -30,6 +30,7 @@ import { ICON_BUTTON_CLASS, Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { MEDIA, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useMe } from '@/features/auth/useMe';
+import { IS_TEST_MODE } from '@/features/testMode/testMode';
 import { CardPanel } from '@/features/chat/CardPanel';
 import {
   createConversation,
@@ -556,7 +557,8 @@ export function ChatPage() {
       deletingId={deleteMutation.isPending ? deleteMutation.variables : null}
       onNewChat={handleNewChat}
       onSelect={handleSelect}
-      onDelete={handleDelete}
+      // 외부 테스트 기간에는 대화를 수집하므로 삭제 버튼을 숨긴다.
+      onDelete={IS_TEST_MODE ? undefined : handleDelete}
       onLoadMore={() => void conversationList.fetchNextPage()}
     />
   );

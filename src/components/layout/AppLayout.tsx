@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { ROUTES } from '@/constants/screens';
 import { useMe } from '@/features/auth/useMe';
 import { CrabAvatar } from '@/features/crab/CrabAvatar';
+import { SurveyLink } from '@/features/testMode/TestNotice';
+import { TestModeGate } from '@/features/testMode/TestModeGate';
 import { ThemeSwitcher } from '@/features/theme/ThemeSwitcher';
 import { ICON_BUTTON_CLASS, Icon } from '@/components/ui/Icon';
 import { ClickRipple } from './ClickRipple';
@@ -91,6 +93,7 @@ export function AppLayout() {
           </nav>
           <div className="flex flex-none items-center gap-2 max-lg:hidden">
             <ThemeSwitcher />
+            <SurveyLink />
             {accountLink}
           </div>
           <button
@@ -114,13 +117,18 @@ export function AppLayout() {
             </nav>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-glass-line pt-3">
               <ThemeSwitcher />
-              {accountLink}
+              <div className="flex flex-wrap gap-2">
+                <SurveyLink onClick={closeMenu} />
+                {accountLink}
+              </div>
             </div>
           </div>
         )}
       </header>
       <main className="min-h-0 overflow-hidden">
-        <Outlet />
+        <TestModeGate>
+          <Outlet />
+        </TestModeGate>
       </main>
     </div>
   );

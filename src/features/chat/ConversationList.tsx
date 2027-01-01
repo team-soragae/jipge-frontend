@@ -17,7 +17,8 @@ interface ConversationListProps {
   deletingId?: string | null;
   onNewChat: () => void;
   onSelect: (id: string) => void;
-  onDelete: (conversation: ConversationSummary) => void;
+  /** 없으면 삭제 버튼을 숨긴다(외부 테스트 모드) */
+  onDelete?: (conversation: ConversationSummary) => void;
   onLoadMore?: () => void;
 }
 
@@ -83,15 +84,17 @@ export function ConversationList({
                 >
                   {title}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onDelete(c)}
-                  disabled={isBusy || deletingId === c.id}
-                  aria-label={`${title} 대화 삭제`}
-                  className="shrink-0 rounded-md px-1.5 py-1 text-xs text-mute hover:bg-glass hover:text-bad disabled:opacity-40"
-                >
-                  {deletingId === c.id ? '삭제 중' : '삭제'}
-                </button>
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(c)}
+                    disabled={isBusy || deletingId === c.id}
+                    aria-label={`${title} 대화 삭제`}
+                    className="shrink-0 rounded-md px-1.5 py-1 text-xs text-mute hover:bg-glass hover:text-bad disabled:opacity-40"
+                  >
+                    {deletingId === c.id ? '삭제 중' : '삭제'}
+                  </button>
+                )}
               </li>
             );
           })}

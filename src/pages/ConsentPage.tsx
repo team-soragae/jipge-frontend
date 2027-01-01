@@ -9,6 +9,7 @@ import { ROUTES } from '@/constants/screens';
 import { fetchTerms, submitConsents } from '@/features/auth/authApi';
 import type { Terms, TermsType } from '@/features/auth/types';
 import { useMe } from '@/features/auth/useMe';
+import { IS_TEST_MODE, TEST_COPY } from '@/features/testMode/testMode';
 
 /** 약관 유형별 문구(화면설계서 4.2). 목록에 없는 유형은 서버 type을 그대로 보여 준다. */
 const TERMS_LABEL: Record<TermsType, string> = {
@@ -37,13 +38,18 @@ export function ConsentPage() {
   const { me, isLoading: isMeLoading } = useMe();
   const [agreed, setAgreed] = useState<Record<number, boolean>>({});
   const [isUnder14, setIsUnder14] = useState(false);
+  // 외부 테스트 대화 수집 동의. 지금은 화면에서만 받는다(서버 약관에 항목이 생기면 그 약관으로 바꾼다).
+  const [isCollectAgreed, setIsCollectAgreed] = useState(false);
+  const [isCollectOpen, setIsCollectOpen] = useState(false);
+  const isCollectOk = !IS_TEST_MODE || isCollectAgreed;
 
   const termsQuery = useQuery({ queryKey: ['terms'], queryFn: fetchTerms });
   // 민감정보 동의는 여기서 받지 않고 소득·자산을 처음 저장할 때 받는다(D-18, 화면설계서 4.2).
   const terms = (termsQuery.data ?? []).filter((t) => t.type !== 'SENSITIVE');
   const requiredTerms = terms.filter((t) => t.required);
-  const allAgreed = terms.length > 0 && terms.every((t) => agreed[t.id]);
-  const requiredAgreed = requiredTerms.length > 0 && requiredTerms.every((t) => agreed[t.id]);
+  const allAgreed = terms.length > 0 && terms.every((t) => agreed[t.id]) && isCollectOk;
+  const requiredAgreed =
+    requiredTerms.length > 0 && requiredTerms.every((t) => agreed[t.id]) && isCollectOk;
 
   const consent = useMutation({
     mutationFn: () => submitConsents(terms.map((t) => ({ termsId: t.id, agreed: !!agreed[t.id] }))),
@@ -87,8 +93,10 @@ export function ConsentPage() {
     return <Navigate to={ROUTES.main} replace />;
   }
 
-  const handleToggleAll = (checked: boolean) =>
+  const handleToggleAll = (checked: boolean) => {
     setAgreed(Object.fromEntries(terms.map((t) => [t.id, checked])));
+    setIsCollectAgreed(checked);
+  };
 
   const consentError =
     consent.isError && toProblem(consent.error)?.code !== 'UNDER_14'
@@ -149,6 +157,41 @@ export function ConsentPage() {
                   )}
                 </li>
               ))}
+              {IS_TEST_MODE && (
+                <li className="border-b border-line py-3 last:border-0">
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      id="terms-test-collect"
+                      type="checkbox"
+                      className="size-5 accent-coral"
+                      checked={isCollectAgreed}
+                      onChange={(e) => setIsCollectAgreed(e.target.checked)}
+                    />
+                    <label htmlFor="terms-test-collect" className="flex-1">
+                      {TEST_COPY.collectLabel}
+                    </label>
+                    <button
+                      type="button"
+                      className="text-sm text-mute underline"
+                      aria-expanded={isCollectOpen}
+                      aria-controls="terms-test-collect-detail"
+                      onClick={() => setIsCollectOpen((open) => !open)}
+                    >
+                      {isCollectOpen ? '접기' : '보기'}
+                    </button>
+                  </div>
+                  {isCollectOpen && (
+                    <ul
+                      id="terms-test-collect-detail"
+                      className="m-0 mt-2 ml-7.5 grid list-disc gap-1 rounded-xl bg-sand py-2.5 pr-3 pl-7 text-[13px] text-mute"
+                    >
+                      {TEST_COPY.collectDetail.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )}
             </ul>
           </>
         )}
@@ -170,7 +213,9 @@ export function ConsentPage() {
           {consent.isPending ? '가입하고 있어요' : '동의하고 시작하기'}
         </Button>
         {terms.length > 0 && !requiredAgreed && (
-          <p className="mt-2 mb-0 text-[13px] text-mute">{REQUIRED_MESSAGE}</p>
+          <p className="mt-2 mb-0 text-[13px] text-mute">
+            {isCollectOk ? REQUIRED_MESSAGE : TEST_COPY.collectRequired}
+          </p>
         )}
       </Box>
     </PageContainer>

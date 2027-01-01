@@ -5,6 +5,8 @@ import { useMe } from '@/features/auth/useMe';
 import { ROUTES } from '@/constants/screens';
 import { Box } from '@/components/ui/Box';
 import { PageContainer } from '@/components/layout/PageContainer';
+import { TestNotice } from '@/features/testMode/TestNotice';
+import { IS_TEST_MODE } from '@/features/testMode/testMode';
 
 /** 정책정의서 13절 문구 */
 const OAUTH_ERROR_MESSAGE: Record<string, string> = {
@@ -32,6 +34,7 @@ export function LoginPage() {
         <p className="mt-0 mb-5 text-mute">
           로그인하면 대화 기록, 핀한 카드, 주거 프로필이 저장되고 위험분석을 쓸 수 있어요.
         </p>
+        <TestNotice />
         {error && OAUTH_ERROR_MESSAGE[error] && (
           <p
             role="alert"
@@ -69,9 +72,12 @@ export function LoginPage() {
         <p className="mt-4 mb-1 text-[13px] text-mute">
           처음 로그인하면 약관에 동의한 뒤 가입이 완료돼요.
         </p>
-        <p className="m-0 text-[13px] text-mute">
-          로그인 없이도 대화는 할 수 있어요(비회원 질문 10회, 24시간 유지).
-        </p>
+        {/* 외부 테스트 기간에는 비회원 이용을 막으므로 비회원 안내를 숨긴다. */}
+        {!IS_TEST_MODE && (
+          <p className="m-0 text-[13px] text-mute">
+            로그인 없이도 대화는 할 수 있어요(비회원 질문 10회, 24시간 유지).
+          </p>
+        )}
       </Box>
     </PageContainer>
   );

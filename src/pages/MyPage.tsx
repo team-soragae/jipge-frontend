@@ -17,6 +17,7 @@ import { PinnedCardList } from '@/features/pins/PinnedCardList';
 import { PINS_QUERY_KEY } from '@/features/pins/pinsApi';
 import { fetchProfile } from '@/features/profile/profileApi';
 import { ProfileSection } from '@/features/profile/ProfileSection';
+import { IS_TEST_MODE, TEST_COPY } from '@/features/testMode/testMode';
 
 /**
  * S11 마이페이지: 주거 프로필(REQ-008), 소득·자산(민감정보, D-18), 로그아웃(REQ-004), 탈퇴(REQ-006, D-13).
@@ -107,8 +108,9 @@ export function MyPage() {
                   onConfirm={() => withdraw.mutate()}
                   onCancel={() => setIsWithdrawing(false)}
                 >
-                  탈퇴하면 프로필, 소득·자산, 대화, 핀한 카드, 위험분석 이력이 바로 삭제되고 복구할
-                  수 없어요. 탈퇴할까요?
+                  {IS_TEST_MODE
+                    ? TEST_COPY.withdrawConfirm
+                    : '탈퇴하면 프로필, 소득·자산, 대화, 핀한 카드, 위험분석 이력이 바로 삭제되고 복구할 수 없어요. 탈퇴할까요?'}
                 </ConfirmBox>
                 {withdraw.isError && (
                   <p role="alert" className="mt-2 mb-0 text-sm font-semibold text-bad">
