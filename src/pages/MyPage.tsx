@@ -17,6 +17,7 @@ import { PinnedCardList } from '@/features/pins/PinnedCardList';
 import { PINS_QUERY_KEY } from '@/features/pins/pinsApi';
 import { fetchProfile } from '@/features/profile/profileApi';
 import { ProfileSection } from '@/features/profile/ProfileSection';
+import { LegalLinks } from '@/features/terms/LegalLinks';
 import { IS_TEST_MODE, TEST_COPY } from '@/features/testMode/testMode';
 
 /**
@@ -94,14 +95,15 @@ export function MyPage() {
               <FinancialSection profile={profileQuery.data} sensitiveTerms={sensitiveTerms} />
             </>
           )}
-          <div className="text-right">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <LegalLinks />
             {!isWithdrawing && (
               <Button variant="link" className="text-mute" onClick={() => setIsWithdrawing(true)}>
                 회원 탈퇴
               </Button>
             )}
             {isWithdrawing && (
-              <div className="text-left">
+              <div className="w-full text-left">
                 <ConfirmBox
                   confirmLabel="탈퇴하기"
                   isPending={withdraw.isPending}

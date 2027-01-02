@@ -9,6 +9,7 @@ import { ROUTES } from '@/constants/screens';
 import { fetchTerms, submitConsents } from '@/features/auth/authApi';
 import type { Terms, TermsType } from '@/features/auth/types';
 import { useMe } from '@/features/auth/useMe';
+import { LegalLinks } from '@/features/terms/LegalLinks';
 import { IS_TEST_MODE, TEST_COPY } from '@/features/testMode/testMode';
 
 /** 약관 유형별 문구(화면설계서 4.2). 목록에 없는 유형은 서버 type을 그대로 보여 준다. */
@@ -217,6 +218,7 @@ export function ConsentPage() {
             {isCollectOk ? REQUIRED_MESSAGE : TEST_COPY.collectRequired}
           </p>
         )}
+        <LegalLinks className="mt-5 justify-center" />
       </Box>
     </PageContainer>
   );
