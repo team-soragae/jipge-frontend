@@ -4,7 +4,6 @@ import { Box } from '@/components/ui/Box';
 import { Button } from '@/components/ui/Button';
 import { Field, Select, TextInput } from '@/components/ui/Field';
 import { MockNotice } from '@/components/ui/Notice';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { toBool, toNumber, toText } from '@/features/tools/formValues';
 import { createToolRun } from '@/features/tools/toolsApi';
 import { ToolRunResult } from '@/features/tools/ToolRunResult';
@@ -56,11 +55,10 @@ export function PolicyPage() {
   };
 
   return (
-    <PageContainer>
-      <PageHeader
-        title="받을 수 있는 지원정책"
-        description="일부만 입력해도 돼요. 빠진 정보는 정책별로 알려드려요."
-      />
+    <PageContainer
+      title="받을 수 있는 지원정책"
+      description="일부만 입력해도 돼요. 빠진 정보는 정책별로 알려드려요."
+    >
       <MockNotice />
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">

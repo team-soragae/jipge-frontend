@@ -4,7 +4,6 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { Box } from '@/components/ui/Box';
 import { Button } from '@/components/ui/Button';
 import { MockNotice } from '@/components/ui/Notice';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { LoginRequired } from '@/features/auth/LoginRequired';
 import { useMe } from '@/features/auth/useMe';
 import { RiskHistory } from '@/features/risk/RiskHistory';
@@ -36,11 +35,10 @@ export function RiskPage() {
   }, [analysis.phase, queryClient]);
 
   return (
-    <PageContainer>
-      <PageHeader
-        title="계약 전 위험분석"
-        description="등기부등본을 올리면 주요 항목을 읽고, 확인을 마친 뒤 위험 신호를 알려드려요."
-      />
+    <PageContainer
+      title="계약 전 위험분석"
+      description="등기부등본을 올리면 주요 항목을 읽고, 확인을 마친 뒤 위험 신호를 알려드려요."
+    >
       {!isLoading && !isMember ? (
         <LoginRequired feature="위험분석" />
       ) : (

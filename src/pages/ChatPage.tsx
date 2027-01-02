@@ -9,13 +9,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type {
-  ChatMessage,
-  ConversationSummary,
-  RetryPlan,
-  StartConditions,
-  TurnInput,
-} from '@/features/chat/types';
+import type { ChatMessage, RetryPlan, StartConditions, TurnInput } from '@/features/chat/types';
 import { SSE_DISCONNECTED } from '@/hooks/useEventStream';
 import {
   EMPTY_PREFILL,
@@ -25,12 +19,12 @@ import {
 } from '@/features/chat/conditions';
 import type { TurnEventHandlers } from '@/features/chat/sseEvents';
 import { errorMessage, toProblem } from '@/api/client';
-import { Button } from '@/components/ui/Button';
 import { ICON_BUTTON_CLASS, Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { MEDIA, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useMe } from '@/features/auth/useMe';
 import { IS_TEST_MODE } from '@/features/testMode/testMode';
+import { TEST_GUIDE_SPACE, TestCrabGuide } from '@/features/testMode/TestCrabGuide';
 import { CardPanel } from '@/features/chat/CardPanel';
 import {
   createConversation,
@@ -39,16 +33,12 @@ import {
   fetchMessages,
   type MessageItem,
 } from '@/features/chat/chatApi';
-import { ConversationList } from '@/features/chat/ConversationList';
 import { MessageList } from '@/features/chat/MessageList';
 import { FollowUpChips } from '@/features/chat/FollowUpChips';
 import { followUpsFor } from '@/features/chat/followUps';
 import { StartPanel } from '@/features/chat/StartPanel';
-import {
-  CONVERSATIONS_KEY,
-  useConversations,
-  useDeleteConversation,
-} from '@/features/chat/useConversations';
+import { setChatBusy } from '@/features/chat/chatBusy';
+import { CONVERSATIONS_KEY } from '@/features/chat/useConversations';
 import { useTurnEvents } from '@/features/chat/useTurnEvents';
 import { ROUTES } from '@/constants/screens';
 import { RiskCardContext } from '@/features/risk/riskCardContext';
@@ -101,18 +91,15 @@ export function ChatPage() {
   const navigate = useNavigate();
   const { isMember, isLoading: isMeLoading } = useMe();
   const queryClient = useQueryClient();
-  const conversationList = useConversations(isMember);
-  const deleteMutation = useDeleteConversation();
   /** 기록에서 연 대화의 제목(서버가 첫 질문으로 만든다). 없으면 첫 메시지로 대신한다. */
   const [title, setTitle] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const location = useLocation();
   const [draft, setDraft] = useState(() => readAsk(location.state));
   const isXl = useMediaQuery(MEDIA.xl);
-  const isLg = useMediaQuery(MEDIA.lg);
   const isMd = useMediaQuery(MEDIA.md);
-  /** 좁은 화면에서 연 서랍(대화 목록)·시트(카드) */
-  const [openPanel, setOpenPanel] = useState<'list' | 'cards' | null>(null);
+  /** 좁은 화면에서 연 카드 시트(대화 목록은 사이드바로 옮겼다) */
+  const [openPanel, setOpenPanel] = useState<'cards' | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [eventsUrl, setEventsUrl] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -123,6 +110,12 @@ export function ChatPage() {
   /** 새 대화 시작 카드의 처음 값(회원 프리필). null이면 아직 준비 중이다. */
   const [prefill, setPrefill] = useState<StartPrefill | null>(EMPTY_PREFILL);
   const isBusy = pendingId !== null || isHistoryLoading;
+
+  // 사이드바(최근 대화·집게와 새 대화)가 답변 중에는 다른 대화로 옮기지 못하게 알린다.
+  useEffect(() => {
+    setChatBusy(isBusy);
+  }, [isBusy]);
+  useEffect(() => () => setChatBusy(false), []);
 
   /**
    * 소라게 반응: 입력창을 누르면 듣고, 글을 쓰면 끄덕이고, 보내면 생각하고(status),
@@ -507,104 +500,47 @@ export function ChatPage() {
     },
   };
 
-  const handleNewChat = () => {
-    if (isBusy) return;
-    setOpenPanel(null);
-    resetChat();
-    setHistoryError(null);
-    if (routeId !== null) void navigate(ROUTES.chat);
-  };
-
-  /** 목록에서 대화를 고르면 그 주소로 간다. 기록은 주소가 바뀌면 불러온다. */
-  const handleSelect = (id: string) => {
-    if (isBusy || id === conversationId) return;
-    setOpenPanel(null);
-    void navigate(chatPath(id));
-  };
-
-  /** 확인 후 삭제한다. 지금 보고 있는 대화를 지우면 새 대화 화면으로 간다(화면설계서 4.4.1). */
-  const handleDelete = (target: ConversationSummary) => {
-    if (isBusy || deleteMutation.isPending) return;
-    const isConfirmed = window.confirm(
-      `'${target.title ?? '새 대화'}' 대화를 삭제할까요?\n이 대화에서 고정한 핀 카드도 함께 삭제돼요.`,
-    );
-    if (!isConfirmed) return;
-    deleteMutation.mutate(target.id, {
-      onSuccess: () => {
-        if (target.id === conversationId) handleNewChat();
-      },
-    });
-  };
   const cards = messages.flatMap((m) => m.components);
   const followUps = isBusy ? [] : followUpsFor(messages);
 
-  const conversationListPanel = (
-    <ConversationList
-      isMember={isMember}
-      conversations={conversationList.conversations}
-      activeId={routeId}
-      isLoading={conversationList.isLoading}
-      errorText={
-        deleteMutation.error
-          ? errorMessage(deleteMutation.error)
-          : conversationList.error
-            ? errorMessage(conversationList.error)
-            : null
-      }
-      hasMore={conversationList.hasNextPage}
-      isLoadingMore={conversationList.isFetchingNextPage}
-      isBusy={isBusy}
-      deletingId={deleteMutation.isPending ? deleteMutation.variables : null}
-      onNewChat={handleNewChat}
-      onSelect={handleSelect}
-      // 외부 테스트 기간에는 대화를 수집하므로 삭제 버튼을 숨긴다.
-      onDelete={IS_TEST_MODE ? undefined : handleDelete}
-      onLoadMore={() => void conversationList.fetchNextPage()}
-    />
-  );
   const cardPanel = (
     <CardPanel cards={cards} isMember={isMember} canPin={!isBusy && conversationId !== null} />
   );
-  const crab = (
+  const crabSize = isMd ? 84 : 42;
+  const crabFigure = (
     <Crab
       ref={crabRef}
-      size={isMd ? 84 : 42}
+      size={crabSize}
       mood={crabMood}
       hold={null}
       reaction={crabReact}
       className={isMd ? '-mb-1 flex-none' : 'flex-none'}
     />
   );
+  // 외부 테스트 기간에는 소라게가 입력칸 위에 체크리스트를 말한다(폰도 입력칸 왼쪽으로 내려온다).
+  const crab = IS_TEST_MODE ? (
+    <TestCrabGuide crabSize={crabSize}>{crabFigure}</TestCrabGuide>
+  ) : (
+    crabFigure
+  );
+  const isCrabInInput = isMd || IS_TEST_MODE;
 
   return (
-    <div className="grid h-full grid-cols-1 gap-3.5 p-[clamp(8px,1.2vw,14px)] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[270px_minmax(0,1fr)_330px]">
-      {isXl && (
-        <div className="glass min-h-0 overflow-hidden rounded-[22px]">{conversationListPanel}</div>
-      )}
+    <div className="grid h-full grid-cols-1 gap-3.5 p-[clamp(8px,1.2vw,14px)] xl:grid-cols-[minmax(0,1fr)_330px]">
       <section className="glass grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-[22px]">
         <div className="flex items-center gap-2 border-b border-glass-line px-2.5 py-2 md:px-5 md:py-3">
-          {!isXl && (
-            <button
-              type="button"
-              className={ICON_BUTTON_CLASS}
-              onClick={() => setOpenPanel('list')}
-              aria-label="대화 목록 열기"
-            >
-              <Icon name="list" />
-            </button>
-          )}
-          {!isMd && crab}
+          {!isCrabInInput && crab}
           <b className="min-w-0 flex-1 truncate text-[15px] md:text-base">
             {title ?? messages[0]?.content.slice(0, 24) ?? '새 대화'}
           </b>
-          {!isLg && (
+          {!isXl && (
             <button
               type="button"
               className={ICON_BUTTON_CLASS}
               onClick={() => setOpenPanel('cards')}
               aria-label={`카드 보기${cards.length ? ` (${cards.length}개)` : ''}`}
             >
-              <Icon name="cards" />
+              <Icon name="pin" />
               {cards.length > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[11px] font-bold text-on-coral">
                   {cards.length}
@@ -612,26 +548,16 @@ export function ChatPage() {
               )}
             </button>
           )}
-          {isXl ? (
-            <Button variant="link" onClick={handleNewChat} disabled={isBusy}>
-              새 대화 시작
-            </Button>
-          ) : (
-            <button
-              type="button"
-              className={ICON_BUTTON_CLASS}
-              onClick={handleNewChat}
-              disabled={isBusy}
-              aria-label="새 대화 시작"
-            >
-              <Icon name="plus" />
-            </button>
-          )}
+          {/* 새 대화는 사이드바의 '집게와 새 대화'로 연다(폰은 ≡ 메뉴 안). */}
         </div>
         {/* GPT처럼 입력 영역이 대화 위에 떠 있다. 대화는 입력 상자 밑으로 지나가며 흐려진다(.jg-under-input). */}
         <div
           className="relative min-h-0"
-          style={{ '--chat-input-h': `${inputAreaHeight}px` } as CSSProperties}
+          style={
+            {
+              '--chat-input-h': `${inputAreaHeight + (IS_TEST_MODE ? TEST_GUIDE_SPACE : 0)}px`,
+            } as CSSProperties
+          }
         >
           <div
             ref={scrollRef}
@@ -691,8 +617,8 @@ export function ChatPage() {
             onSubmit={handleSubmit}
             className="pointer-events-none absolute inset-x-0 bottom-0 px-2.5 pt-1 pb-2.5 md:px-5 md:pb-4 [&>*]:pointer-events-auto"
           >
-            <div className="mx-auto flex max-w-[760px] items-end gap-2">
-              {isMd && crab}
+            <div className="relative mx-auto flex max-w-[760px] items-end gap-2">
+              {isCrabInInput && crab}
               {/* 입력 상자: 대화 영역과 확실히 나뉘게 불투명 바탕·둥근 테두리·그림자를 준다. */}
               <div className="flex min-w-0 flex-1 items-end gap-2 rounded-[28px] border border-line bg-surface py-2 pr-2 pl-5 shadow-[0_6px_24px_rgb(0_0_0/0.08)] transition-colors focus-within:border-coral">
                 <textarea
@@ -737,14 +663,14 @@ export function ChatPage() {
           </form>
         </div>
       </section>
-      {isLg && <div className="glass min-h-0 overflow-hidden rounded-[22px]">{cardPanel}</div>}
-      {!isXl && openPanel === 'list' && (
-        <Sheet side="left" label="대화 목록" onClose={() => setOpenPanel(null)}>
-          {conversationListPanel}
-        </Sheet>
-      )}
-      {!isLg && openPanel === 'cards' && (
-        <Sheet side="bottom" label="대화 정리 카드" onClose={() => setOpenPanel(null)}>
+      {isXl && <div className="glass min-h-0 overflow-hidden rounded-[22px]">{cardPanel}</div>}
+      {!isXl && (
+        <Sheet
+          open={openPanel === 'cards'}
+          side="bottom"
+          label="대화 정리 카드"
+          onClose={() => setOpenPanel(null)}
+        >
           {cardPanel}
         </Sheet>
       )}
