@@ -375,6 +375,31 @@
 .jg-fade {
   animation: jg-fade 0.3s;
 }
+/* 서랍·시트가 닫힐 때(Sheet.tsx의 SHEET_EXIT_MS와 맞춘다). 끝난 모양을 유지해야 깜빡이지 않는다. */
+.jg-out-left {
+  animation: jg-out-left 0.25s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.jg-out-down {
+  animation: jg-out-down 0.25s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.jg-fade-out {
+  animation: jg-fade-out 0.25s forwards;
+}
+@keyframes jg-out-left {
+  to {
+    transform: translateX(-102%);
+  }
+}
+@keyframes jg-out-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes jg-fade-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes jg-in-left {
   from {
     transform: translateX(-102%);

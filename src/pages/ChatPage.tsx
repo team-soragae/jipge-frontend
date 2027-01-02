@@ -19,7 +19,6 @@ import {
 } from '@/features/chat/conditions';
 import type { TurnEventHandlers } from '@/features/chat/sseEvents';
 import { errorMessage, toProblem } from '@/api/client';
-import { Button } from '@/components/ui/Button';
 import { ICON_BUTTON_CLASS, Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { MEDIA, useMediaQuery } from '@/hooks/useMediaQuery';
@@ -112,7 +111,7 @@ export function ChatPage() {
   const [prefill, setPrefill] = useState<StartPrefill | null>(EMPTY_PREFILL);
   const isBusy = pendingId !== null || isHistoryLoading;
 
-  // 사이드바(최근 대화·집게와 대화)가 답변 중에는 다른 대화로 옮기지 못하게 알린다.
+  // 사이드바(최근 대화·집게와 새 대화)가 답변 중에는 다른 대화로 옮기지 못하게 알린다.
   useEffect(() => {
     setChatBusy(isBusy);
   }, [isBusy]);
@@ -501,14 +500,6 @@ export function ChatPage() {
     },
   };
 
-  const handleNewChat = () => {
-    if (isBusy) return;
-    setOpenPanel(null);
-    resetChat();
-    setHistoryError(null);
-    if (routeId !== null) void navigate(ROUTES.chat);
-  };
-
   const cards = messages.flatMap((m) => m.components);
   const followUps = isBusy ? [] : followUpsFor(messages);
 
@@ -557,21 +548,7 @@ export function ChatPage() {
               )}
             </button>
           )}
-          {isXl ? (
-            <Button variant="link" onClick={handleNewChat} disabled={isBusy}>
-              새 대화 시작
-            </Button>
-          ) : (
-            <button
-              type="button"
-              className={ICON_BUTTON_CLASS}
-              onClick={handleNewChat}
-              disabled={isBusy}
-              aria-label="새 대화 시작"
-            >
-              <Icon name="plus" />
-            </button>
-          )}
+          {/* 새 대화는 사이드바의 '집게와 새 대화'로 연다(폰은 ≡ 메뉴 안). */}
         </div>
         {/* GPT처럼 입력 영역이 대화 위에 떠 있다. 대화는 입력 상자 밑으로 지나가며 흐려진다(.jg-under-input). */}
         <div
@@ -687,8 +664,13 @@ export function ChatPage() {
         </div>
       </section>
       {isXl && <div className="glass min-h-0 overflow-hidden rounded-[22px]">{cardPanel}</div>}
-      {!isXl && openPanel === 'cards' && (
-        <Sheet side="bottom" label="대화 정리 카드" onClose={() => setOpenPanel(null)}>
+      {!isXl && (
+        <Sheet
+          open={openPanel === 'cards'}
+          side="bottom"
+          label="대화 정리 카드"
+          onClose={() => setOpenPanel(null)}
+        >
           {cardPanel}
         </Sheet>
       )}

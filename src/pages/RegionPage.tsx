@@ -4,7 +4,6 @@ import { Box } from '@/components/ui/Box';
 import { Button } from '@/components/ui/Button';
 import { Field, Select, TextInput } from '@/components/ui/Field';
 import { MockNotice } from '@/components/ui/Notice';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { AREA_BAND_OPTIONS, BUILDING_TYPE_OPTIONS } from '@/features/chat/conditions';
 import { toNumber, toText } from '@/features/tools/formValues';
 import { createToolRun } from '@/features/tools/toolsApi';
@@ -62,11 +61,10 @@ export function RegionPage() {
   };
 
   return (
-    <PageContainer>
-      <PageHeader
-        title="나에게 맞는 동네와 주거유형"
-        description="예산과 직장, 중요한 순서로 서울 동네를 좁혀요."
-      />
+    <PageContainer
+      title="나에게 맞는 동네와 주거유형"
+      description="예산과 직장, 중요한 순서로 서울 동네를 좁혀요."
+    >
       <MockNotice />
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Box tone="sand">

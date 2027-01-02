@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@/features/chat/types';
 import { CardRenderer } from '@/components/cards/CardRenderer';
-import { CrabAvatar } from '@/features/crab/CrabAvatar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LinkifiedText } from './LinkifiedText';
@@ -18,7 +17,11 @@ interface MessageListProps {
 /** 복사 결과 문구를 보여 주는 시간 */
 const COPY_FEEDBACK_MS = 1800;
 
-/** 메시지 본문은 텍스트로만 렌더링한다(서버 HTML 실행 금지). */
+/**
+ * 메시지 본문은 텍스트로만 렌더링한다(서버 HTML 실행 금지).
+ * 말한 쪽은 색(AI 흰색, 사용자 주황)과 함께 테두리, 뾰족한 위 모서리(AI 왼쪽, 사용자 오른쪽)로 구분한다.
+ * 소라게는 입력칸 옆에 있으니 말풍선마다 얼굴을 붙이지 않는다.
+ */
 export function MessageList({ messages, streamingId = null, onRetry }: MessageListProps) {
   const lastId = messages.at(-1)?.id;
   const [copied, setCopied] = useState<{ id: string; isOk: boolean } | null>(null);
@@ -39,7 +42,7 @@ export function MessageList({ messages, streamingId = null, onRetry }: MessageLi
         if (m.role === 'USER') {
           return (
             <li key={m.id} className="mx-auto mb-4 flex max-w-[720px] justify-end">
-              <p className="m-0 max-w-[82%] rounded-[20px] rounded-br-md bg-coral px-4 py-3 leading-normal whitespace-pre-wrap text-on-coral">
+              <p className="m-0 max-w-[82%] rounded-[20px] rounded-tr-[3px] border-[1.5px] border-coral-ink bg-coral px-4 py-3 leading-normal whitespace-pre-wrap text-on-coral">
                 {m.content}
               </p>
             </li>
@@ -49,10 +52,9 @@ export function MessageList({ messages, streamingId = null, onRetry }: MessageLi
         const canCopy = !isStreaming && m.status === 'COMPLETE' && !m.errorText && !!m.content;
         const copyState = copied?.id === m.id ? copied : null;
         return (
-          <li key={m.id} className="group mx-auto mb-4 flex max-w-[720px] gap-2.5">
-            <CrabAvatar size={40} className="-mt-1 size-9 flex-none md:size-10" />
+          <li key={m.id} className="group mx-auto mb-4 flex max-w-[720px]">
             <div className="max-w-[88%] min-w-0">
-              <div className="rounded-[20px] rounded-tl-md border border-glass-line bg-glass-2 px-4 py-3 leading-relaxed">
+              <div className="rounded-[20px] rounded-tl-[3px] border-[1.5px] border-mute/35 bg-glass-2 px-4 py-3 leading-relaxed">
                 {m.components.map((c) => (
                   <CardRenderer key={c.componentId} component={c} siblings={m.components} />
                 ))}
