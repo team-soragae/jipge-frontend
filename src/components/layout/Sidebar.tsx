@@ -31,13 +31,15 @@ interface SidebarProps {
   onToggleCompact?: () => void;
   /** 메뉴를 고른 뒤(폰 서랍을 닫는 데 쓴다) */
   onNavigate?: () => void;
+  /** 폰 서랍 닫기. 주면 맨 위 사이드바 아이콘 버튼이 접기 대신 서랍을 닫는다. */
+  onClose?: () => void;
 }
 
 /**
- * 왼쪽 사이드바(ChatGPT 방식). 위: 로고·집게와 대화, 가운데: 도구 메뉴·최근 대화, 아래: 화면 모드·계정.
- * 데스크톱은 화면 왼쪽에 붙고, 좁은 화면은 ≡ 서랍 안에 같은 내용을 넣는다.
+ * 왼쪽 사이드바(ChatGPT 방식). 위: 로고·집게와 새 대화, 가운데: 도구 메뉴·최근 대화, 아래: 화면 모드·계정.
+ * 데스크톱은 화면 왼쪽에 붙고, 좁은 화면은 사이드바 아이콘 버튼으로 여는 서랍 안에 같은 내용을 넣는다.
  */
-export function Sidebar({ isCompact = false, onToggleCompact, onNavigate }: SidebarProps) {
+export function Sidebar({ isCompact = false, onToggleCompact, onNavigate, onClose }: SidebarProps) {
   const { me, isMember } = useMe();
   const isChatBusy = useChatBusy();
   const navigate = useNavigate();
@@ -69,6 +71,7 @@ export function Sidebar({ isCompact = false, onToggleCompact, onNavigate }: Side
   };
 
   const listError = deleteMutation.error ?? conversationList.error;
+  const toggleLabel = onClose ? '메뉴 닫기' : isCompact ? '사이드바 펼치기' : '사이드바 접기';
 
   return (
     <div className={`flex h-full min-h-0 flex-col ${isCompact ? 'items-center px-2 py-3' : 'p-3'}`}>
@@ -77,18 +80,18 @@ export function Sidebar({ isCompact = false, onToggleCompact, onNavigate }: Side
           <Link
             to={ROUTES.main}
             onClick={onNavigate}
-            className="flex min-h-10 items-center px-2 text-[20px] font-extrabold tracking-tight"
+            className="flex min-h-10 items-center px-2 text-[20px] font-extrabold tracking-tight text-coral"
             aria-label="집게 홈"
           >
             <span aria-hidden="true">집게</span>
           </Link>
         )}
-        {onToggleCompact && (
+        {(onClose ?? onToggleCompact) && (
           <button
             type="button"
-            onClick={onToggleCompact}
-            aria-label={isCompact ? '사이드바 펼치기' : '사이드바 접기'}
-            title={isCompact ? '사이드바 펼치기' : '사이드바 접기'}
+            onClick={onClose ?? onToggleCompact}
+            aria-label={toggleLabel}
+            title={toggleLabel}
             className="grid size-10 place-items-center rounded-xl text-mute hover:bg-glass hover:text-ink"
           >
             <Icon name="sidebar" />
@@ -100,12 +103,13 @@ export function Sidebar({ isCompact = false, onToggleCompact, onNavigate }: Side
         aria-label="주요 메뉴"
         className={`grid gap-0.5 ${isCompact ? 'justify-items-center' : ''}`}
       >
-        {/* 새 대화(ChatGPT의 "새 채팅"). 대화 중에 누르면 빈 새 대화로 간다. */}
+        {/* 새 대화(ChatGPT의 "새 채팅"). 대화 중에 누르면 빈 새 대화로 간다. 빈 새 대화일 때만 강조(end). */}
         <NavLink
           to={ROUTES.chat}
+          end
           onClick={(e) => guardChat(e)}
-          aria-label={isCompact ? '집게와 대화' : undefined}
-          title={isCompact ? '집게와 대화' : undefined}
+          aria-label={isCompact ? '집게와 새 대화' : undefined}
+          title={isCompact ? '집게와 새 대화' : undefined}
           className={({ isActive }) =>
             `${itemClass(false, isCompact)} ${isActive ? 'bg-coral-soft text-coral-ink' : ''}`
           }
@@ -113,7 +117,7 @@ export function Sidebar({ isCompact = false, onToggleCompact, onNavigate }: Side
           <span className="text-coral-ink">
             <Icon name="chat" />
           </span>
-          {!isCompact && '집게와 대화'}
+          {!isCompact && '집게와 새 대화'}
         </NavLink>
         {TOOL_LINKS.map((link) => (
           <NavLink

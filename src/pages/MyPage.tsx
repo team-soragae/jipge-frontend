@@ -7,7 +7,6 @@ import { Box } from '@/components/ui/Box';
 import { Button } from '@/components/ui/Button';
 import { ConfirmBox } from '@/components/ui/ConfirmBox';
 import { MockNotice } from '@/components/ui/Notice';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { ROUTES } from '@/constants/screens';
 import { deleteMe, fetchTerms, logout } from '@/features/auth/authApi';
 import { LoginRequired } from '@/features/auth/LoginRequired';
@@ -50,22 +49,21 @@ export function MyPage() {
 
   if (!isLoading && !isMember) {
     return (
-      <PageContainer>
+      <PageContainer title="마이페이지">
         <LoginRequired feature="마이페이지" />
       </PageContainer>
     );
   }
 
   return (
-    <PageContainer>
-      <PageHeader
-        title={`${me?.nickname ?? ''} 님의 독립 준비`}
-        actions={
-          <Button onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            로그아웃
-          </Button>
-        }
-      />
+    <PageContainer
+      title={`${me?.nickname ?? ''} 님의 독립 준비`}
+      actions={
+        <Button onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+          로그아웃
+        </Button>
+      }
+    >
       <MockNotice />
       {signOut.isError && (
         <p role="alert" className="mt-0 text-sm font-semibold text-bad">
