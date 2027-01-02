@@ -96,7 +96,7 @@ export function MyPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <LegalLinks />
             {!isWithdrawing && (
-              <Button variant="link" className="text-mute" onClick={() => setIsWithdrawing(true)}>
+              <Button variant="link" className="text-bad!" onClick={() => setIsWithdrawing(true)}>
                 회원 탈퇴
               </Button>
             )}
@@ -108,9 +108,19 @@ export function MyPage() {
                   onConfirm={() => withdraw.mutate()}
                   onCancel={() => setIsWithdrawing(false)}
                 >
-                  {IS_TEST_MODE
-                    ? TEST_COPY.withdrawConfirm
-                    : '탈퇴하면 프로필, 소득·자산, 대화, 핀한 카드, 위험분석 이력이 바로 삭제되고 복구할 수 없어요. 탈퇴할까요?'}
+                  {IS_TEST_MODE ? (
+                    <>
+                      <p className="m-0 mb-1.5 font-bold text-bad">{TEST_COPY.withdrawTitle}</p>
+                      <ul className="m-0 mb-2 grid list-disc gap-1 pl-5 leading-relaxed break-keep">
+                        {TEST_COPY.withdrawLines.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                      <p className="m-0 font-semibold">{TEST_COPY.withdrawQuestion}</p>
+                    </>
+                  ) : (
+                    '탈퇴하면 프로필, 소득·자산, 대화, 핀한 카드, 위험분석 이력이 바로 삭제되고 복구할 수 없어요. 탈퇴할까요?'
+                  )}
                 </ConfirmBox>
                 {withdraw.isError && (
                   <p role="alert" className="mt-2 mb-0 text-sm font-semibold text-bad">
