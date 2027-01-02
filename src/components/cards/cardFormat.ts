@@ -39,6 +39,20 @@ export const ELIGIBILITY_LABEL: Record<string, { text: string; tone: string }> =
   NOT_SUPPORTED: { text: '판정 미지원', tone: 'bg-sand text-mute' },
 };
 
+/** 신청(접수) 상태. 값은 AI 서버 ApplicationStatus(UPCOMING·OPEN·CLOSED·ALWAYS_OPEN)다. 정책 카드·공고 카드가 같이 쓴다. */
+export const APPLY_STATUS_LABEL: Record<string, { text: string; tone: string }> = {
+  UPCOMING: { text: '접수 예정', tone: 'bg-sea-soft text-sea' },
+  OPEN: { text: '모집 중', tone: 'bg-ok/10 text-ok' },
+  CLOSED: { text: '신청 마감', tone: 'bg-sand text-mute' },
+  ALWAYS_OPEN: { text: '상시 모집', tone: 'bg-ok/10 text-ok' },
+};
+
+/** 신청 상태 문구. 모르는 값은 영어 코드를 보이지 않게 빼고, 한국어로 온 값은 그대로 둔다. */
+export function applyStatusLabel(status?: string | null): string | null {
+  if (!status) return null;
+  return APPLY_STATUS_LABEL[status]?.text ?? (/^[A-Z_]+$/.test(status) ? null : status);
+}
+
 /** 조건별 결과. 모르는 값은 그대로 보여 준다. */
 export const CONDITION_RESULT_LABEL: Record<string, string> = {
   PASS: '충족',
