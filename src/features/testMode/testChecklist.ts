@@ -16,6 +16,12 @@ export interface ChecklistItem {
 export const CHECKLIST_TITLE = '집게 테스트 체크리스트';
 export const CHECKLIST_LEAD = '평소 말투로 편하게 물어보세요. 예시는 바꿔서 물어봐도 좋아요.';
 
+/** 이번 테스트 기간(1차). 체크 항목이 아니라 안내 글로만 보여 준다. 차수가 바뀌면 여기만 고친다. */
+export const TEST_PERIOD = {
+  start: '1월 3일(일) 오전 10시',
+  end: '1월 4일(월) 오전 10시',
+};
+
 export const CHECKLIST: ChecklistItem[] = [
   {
     id: 'region',
@@ -40,7 +46,7 @@ export const CHECKLIST: ChecklistItem[] = [
     id: 'risk',
     label: '3. 등기부 위험분석하기',
     lines: [
-      { kind: 'text', text: '테스트용 등기부 파일을 올려 보세요.' },
+      { kind: 'text', text: '위험분석 화면에서 테스트용 등기부를 골라 내려받아 올려 보세요.' },
       { kind: 'text', text: '주소는 파일 맨 위 도로명주소, 동·호는 비워 두기, 보증금은 1억 원' },
       { kind: 'warn', text: '※ 실제 등기부는 올리지 말아 주세요.' },
     ],

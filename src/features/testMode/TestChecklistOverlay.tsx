@@ -5,6 +5,7 @@ import {
   CHECKLIST,
   CHECKLIST_LEAD,
   CHECKLIST_TITLE,
+  TEST_PERIOD,
   type ChecklistLine,
   useChecklistDone,
 } from './testChecklist';
@@ -56,7 +57,14 @@ export function TestChecklistOverlay({ onClose }: { onClose: () => void }) {
         <h2 id="test-checklist-title" className="m-0 mb-1 text-xl font-extrabold tracking-tight">
           {CHECKLIST_TITLE}
         </h2>
-        <p className="mt-0 mb-4 text-sm leading-relaxed text-mute break-keep">{CHECKLIST_LEAD}</p>
+        <p className="mt-0 mb-3 text-sm leading-relaxed text-mute break-keep">{CHECKLIST_LEAD}</p>
+        {/* 테스트 기간은 체크 항목이 아니라 안내 글로만 둔다. */}
+        <p className="mt-0 mb-4 rounded-xl bg-coral-soft px-4 py-2.5 text-sm leading-relaxed break-keep">
+          <b className="text-coral-ink">테스트 기간</b>{' '}
+          <span className="text-ink">
+            {TEST_PERIOD.start} ~ {TEST_PERIOD.end}
+          </span>
+        </p>
 
         <ul className="m-0 grid list-none gap-2 p-0">
           {CHECKLIST.map((item) => {

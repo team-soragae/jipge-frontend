@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CHECKLIST, useChecklistDone } from './testChecklist';
+import { CHECKLIST, TEST_PERIOD, useChecklistDone } from './testChecklist';
 import { TestChecklistOverlay } from './TestChecklistOverlay';
 
 /** 말풍선이 바뀌는 간격 */
@@ -17,6 +17,14 @@ const INTRO: Bubble = {
   sub: '이 말풍선을 누르면 체크리스트 전체를 볼 수 있어.',
 };
 
+/** 테스트 기간 안내. 체크 항목이 아니라 말풍선이 돌아가는 중에 한 번씩 말한다. */
+const PERIOD: Bubble = {
+  key: 'period',
+  head: '테스트 기간',
+  title: `테스트는 ${TEST_PERIOD.end}까지야!`,
+  sub: `${TEST_PERIOD.start}부터 ${TEST_PERIOD.end}까지 써 볼 수 있어.`,
+};
+
 const ALL_DONE: Bubble = {
   key: 'all-done',
   head: '테스트 체크리스트',
@@ -25,7 +33,8 @@ const ALL_DONE: Bubble = {
 };
 
 /**
- * 외부 테스트 모드의 채팅 소라게 안내. 소라게를 감싸고, 입력칸 줄 위에 체크리스트 말풍선을 2초마다 바꿔 띄운다.
+ * 외부 테스트 모드의 채팅 소라게 안내. 소라게를 감싸고, 입력칸 줄 위에 체크리스트 말풍선을 3초마다 바꿔 띄운다.
+ * 체크리스트 사이에 테스트 기간 안내도 한 번씩 말한다.
  * 말풍선을 누르면 체크리스트 전체 보기가 뜬다. 소라게를 누르면 원래대로 인사·간지러움·어지러움 반응만 한다.
  * 말풍선은 가장 가까운 position 조상(채팅 입력 줄) 기준으로 그 위에 뜨므로, 입력칸을 가리지 않는다.
  */
@@ -39,6 +48,7 @@ export function TestCrabGuide({ crabSize, children }: { crabSize: number; childr
   const bubbles: Bubble[] = todo.length
     ? [
         INTRO,
+        PERIOD,
         ...todo.map((item) => ({
           key: item.id,
           head: `테스트 체크리스트 · 남은 ${todo.length}개`,
@@ -46,7 +56,7 @@ export function TestCrabGuide({ crabSize, children }: { crabSize: number; childr
           sub: item.lines[0]?.text ?? '',
         })),
       ]
-    : [ALL_DONE];
+    : [ALL_DONE, PERIOD];
   const bubble = bubbles[step % bubbles.length];
   const isPaused = isHover || isOpen;
 
