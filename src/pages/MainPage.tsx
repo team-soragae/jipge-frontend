@@ -5,6 +5,7 @@ import { saveReturnTo } from '@/features/auth/returnTo';
 import { useMe } from '@/features/auth/useMe';
 import { Crab } from '@/features/crab/Crab';
 import { crabReaction } from '@/features/crab/crabReactions';
+import { LegalLinks } from '@/features/terms/LegalLinks';
 import { MEDIA, useMediaQuery } from '@/hooks/useMediaQuery';
 
 /** 첫 화면에 들어오면 손을 흔들며 인사한다. */
@@ -141,6 +142,7 @@ export function MainPage() {
               ))}
             </div>
           </div>
+          <LegalLinks className="mt-10 max-lg:hidden" />
         </div>
 
         <div className="sticky bottom-0 -mx-[clamp(20px,5vw,80px)] mt-auto bg-[linear-gradient(180deg,transparent,var(--sea-3)_40%)] px-[18px] pt-8 pb-5 lg:hidden">
@@ -154,6 +156,7 @@ export function MainPage() {
                 로그인 없이 둘러보기
               </Link>
             )}
+            <LegalLinks className="mt-3 justify-center" />
           </div>
         </div>
       </section>
