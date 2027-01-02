@@ -11,6 +11,8 @@ import { RISK_HISTORY_KEY } from '@/features/risk/riskApi';
 import { RiskReviewPanel } from '@/features/risk/RiskReviewPanel';
 import { RiskUploadForm } from '@/features/risk/RiskUploadForm';
 import { useRiskFlow } from '@/features/risk/useRiskFlow';
+import { IS_TEST_MODE } from '@/features/testMode/testMode';
+import { TestRiskSamples } from '@/features/testMode/TestRiskSamples';
 import { ToolRunResult } from '@/features/tools/ToolRunResult';
 
 const STEPS = ['기본 정보·업로드', '추출값 확인', '분석 진행', '보고서'];
@@ -57,6 +59,8 @@ export function RiskPage() {
             ))}
           </ol>
           <MockNotice />
+          {/* 외부 테스트 기간에는 가짜 등기부를 골라 내려받아 바로 올려 볼 수 있게 한다. */}
+          {IS_TEST_MODE && <TestRiskSamples />}
           <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
             <Box tone="sand">
               <RiskUploadForm
