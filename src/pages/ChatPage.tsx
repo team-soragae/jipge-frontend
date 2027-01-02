@@ -9,13 +9,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type {
-  ChatMessage,
-  ConversationSummary,
-  RetryPlan,
-  StartConditions,
-  TurnInput,
-} from '@/features/chat/types';
+import type { ChatMessage, RetryPlan, StartConditions, TurnInput } from '@/features/chat/types';
 import { SSE_DISCONNECTED } from '@/hooks/useEventStream';
 import {
   EMPTY_PREFILL,
@@ -40,16 +34,12 @@ import {
   fetchMessages,
   type MessageItem,
 } from '@/features/chat/chatApi';
-import { ConversationList } from '@/features/chat/ConversationList';
 import { MessageList } from '@/features/chat/MessageList';
 import { FollowUpChips } from '@/features/chat/FollowUpChips';
 import { followUpsFor } from '@/features/chat/followUps';
 import { StartPanel } from '@/features/chat/StartPanel';
-import {
-  CONVERSATIONS_KEY,
-  useConversations,
-  useDeleteConversation,
-} from '@/features/chat/useConversations';
+import { setChatBusy } from '@/features/chat/chatBusy';
+import { CONVERSATIONS_KEY } from '@/features/chat/useConversations';
 import { useTurnEvents } from '@/features/chat/useTurnEvents';
 import { ROUTES } from '@/constants/screens';
 import { RiskCardContext } from '@/features/risk/riskCardContext';
@@ -102,18 +92,15 @@ export function ChatPage() {
   const navigate = useNavigate();
   const { isMember, isLoading: isMeLoading } = useMe();
   const queryClient = useQueryClient();
-  const conversationList = useConversations(isMember);
-  const deleteMutation = useDeleteConversation();
   /** 기록에서 연 대화의 제목(서버가 첫 질문으로 만든다). 없으면 첫 메시지로 대신한다. */
   const [title, setTitle] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const location = useLocation();
   const [draft, setDraft] = useState(() => readAsk(location.state));
   const isXl = useMediaQuery(MEDIA.xl);
-  const isLg = useMediaQuery(MEDIA.lg);
   const isMd = useMediaQuery(MEDIA.md);
-  /** 좁은 화면에서 연 서랍(대화 목록)·시트(카드) */
-  const [openPanel, setOpenPanel] = useState<'list' | 'cards' | null>(null);
+  /** 좁은 화면에서 연 카드 시트(대화 목록은 사이드바로 옮겼다) */
+  const [openPanel, setOpenPanel] = useState<'cards' | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [eventsUrl, setEventsUrl] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -124,6 +111,12 @@ export function ChatPage() {
   /** 새 대화 시작 카드의 처음 값(회원 프리필). null이면 아직 준비 중이다. */
   const [prefill, setPrefill] = useState<StartPrefill | null>(EMPTY_PREFILL);
   const isBusy = pendingId !== null || isHistoryLoading;
+
+  // 사이드바(최근 대화·집게와 대화)가 답변 중에는 다른 대화로 옮기지 못하게 알린다.
+  useEffect(() => {
+    setChatBusy(isBusy);
+  }, [isBusy]);
+  useEffect(() => () => setChatBusy(false), []);
 
   /**
    * 소라게 반응: 입력창을 누르면 듣고, 글을 쓰면 끄덕이고, 보내면 생각하고(status),
@@ -516,53 +509,9 @@ export function ChatPage() {
     if (routeId !== null) void navigate(ROUTES.chat);
   };
 
-  /** 목록에서 대화를 고르면 그 주소로 간다. 기록은 주소가 바뀌면 불러온다. */
-  const handleSelect = (id: string) => {
-    if (isBusy || id === conversationId) return;
-    setOpenPanel(null);
-    void navigate(chatPath(id));
-  };
-
-  /** 확인 후 삭제한다. 지금 보고 있는 대화를 지우면 새 대화 화면으로 간다(화면설계서 4.4.1). */
-  const handleDelete = (target: ConversationSummary) => {
-    if (isBusy || deleteMutation.isPending) return;
-    const isConfirmed = window.confirm(
-      `'${target.title ?? '새 대화'}' 대화를 삭제할까요?\n이 대화에서 고정한 핀 카드도 함께 삭제돼요.`,
-    );
-    if (!isConfirmed) return;
-    deleteMutation.mutate(target.id, {
-      onSuccess: () => {
-        if (target.id === conversationId) handleNewChat();
-      },
-    });
-  };
   const cards = messages.flatMap((m) => m.components);
   const followUps = isBusy ? [] : followUpsFor(messages);
 
-  const conversationListPanel = (
-    <ConversationList
-      isMember={isMember}
-      conversations={conversationList.conversations}
-      activeId={routeId}
-      isLoading={conversationList.isLoading}
-      errorText={
-        deleteMutation.error
-          ? errorMessage(deleteMutation.error)
-          : conversationList.error
-            ? errorMessage(conversationList.error)
-            : null
-      }
-      hasMore={conversationList.hasNextPage}
-      isLoadingMore={conversationList.isFetchingNextPage}
-      isBusy={isBusy}
-      deletingId={deleteMutation.isPending ? deleteMutation.variables : null}
-      onNewChat={handleNewChat}
-      onSelect={handleSelect}
-      // 외부 테스트 기간에는 대화를 수집하므로 삭제 버튼을 숨긴다.
-      onDelete={IS_TEST_MODE ? undefined : handleDelete}
-      onLoadMore={() => void conversationList.fetchNextPage()}
-    />
-  );
   const cardPanel = (
     <CardPanel cards={cards} isMember={isMember} canPin={!isBusy && conversationId !== null} />
   );
@@ -586,34 +535,21 @@ export function ChatPage() {
   const isCrabInInput = isMd || IS_TEST_MODE;
 
   return (
-    <div className="grid h-full grid-cols-1 gap-3.5 p-[clamp(8px,1.2vw,14px)] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[270px_minmax(0,1fr)_330px]">
-      {isXl && (
-        <div className="glass min-h-0 overflow-hidden rounded-[22px]">{conversationListPanel}</div>
-      )}
+    <div className="grid h-full grid-cols-1 gap-3.5 p-[clamp(8px,1.2vw,14px)] xl:grid-cols-[minmax(0,1fr)_330px]">
       <section className="glass grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-[22px]">
         <div className="flex items-center gap-2 border-b border-glass-line px-2.5 py-2 md:px-5 md:py-3">
-          {!isXl && (
-            <button
-              type="button"
-              className={ICON_BUTTON_CLASS}
-              onClick={() => setOpenPanel('list')}
-              aria-label="대화 목록 열기"
-            >
-              <Icon name="list" />
-            </button>
-          )}
           {!isCrabInInput && crab}
           <b className="min-w-0 flex-1 truncate text-[15px] md:text-base">
             {title ?? messages[0]?.content.slice(0, 24) ?? '새 대화'}
           </b>
-          {!isLg && (
+          {!isXl && (
             <button
               type="button"
               className={ICON_BUTTON_CLASS}
               onClick={() => setOpenPanel('cards')}
               aria-label={`카드 보기${cards.length ? ` (${cards.length}개)` : ''}`}
             >
-              <Icon name="cards" />
+              <Icon name="pin" />
               {cards.length > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[11px] font-bold text-on-coral">
                   {cards.length}
@@ -750,13 +686,8 @@ export function ChatPage() {
           </form>
         </div>
       </section>
-      {isLg && <div className="glass min-h-0 overflow-hidden rounded-[22px]">{cardPanel}</div>}
-      {!isXl && openPanel === 'list' && (
-        <Sheet side="left" label="대화 목록" onClose={() => setOpenPanel(null)}>
-          {conversationListPanel}
-        </Sheet>
-      )}
-      {!isLg && openPanel === 'cards' && (
+      {isXl && <div className="glass min-h-0 overflow-hidden rounded-[22px]">{cardPanel}</div>}
+      {!isXl && openPanel === 'cards' && (
         <Sheet side="bottom" label="대화 정리 카드" onClose={() => setOpenPanel(null)}>
           {cardPanel}
         </Sheet>
