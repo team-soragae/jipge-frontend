@@ -16,6 +16,12 @@ export interface ChecklistItem {
 export const CHECKLIST_TITLE = '집게 테스트 체크리스트';
 export const CHECKLIST_LEAD = '평소 말투로 편하게 물어보세요. 예시는 바꿔서 물어봐도 좋아요.';
 
+/** 이번 테스트 기간(1차). 체크 항목이 아니라 안내 글로만 보여 준다. 차수가 바뀌면 여기만 고친다. */
+export const TEST_PERIOD = {
+  start: '1월 3일(일) 오전 10시',
+  end: '1월 4일(월) 오전 10시',
+};
+
 export const CHECKLIST: ChecklistItem[] = [
   {
     id: 'region',
