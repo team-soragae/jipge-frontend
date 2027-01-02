@@ -45,7 +45,7 @@ export function RegionRecommendationCard({ props }: { props: RegionCardProps }) 
         <p className="m-0 text-sm">조건에 맞는 동네를 찾지 못했어요.</p>
         {relaxSuggestions.length > 0 ? (
           <p className="mt-1 mb-0 text-sm text-mute">
-            조건을 조금 바꾸면 찾을 수 있어요. 아래 답변의 제안을 참고해 주세요.
+            조건을 조금 바꾸면 찾을 수 있어요. 위 답변의 제안을 참고해 주세요.
           </p>
         ) : (
           <p className="mt-1 mb-0 text-sm text-mute">예산이나 통근 조건을 바꿔 다시 찾아 주세요.</p>
