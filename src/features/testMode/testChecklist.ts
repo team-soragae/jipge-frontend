@@ -40,7 +40,7 @@ export const CHECKLIST: ChecklistItem[] = [
     id: 'risk',
     label: '3. 등기부 위험분석하기',
     lines: [
-      { kind: 'text', text: '테스트용 등기부 파일을 올려 보세요.' },
+      { kind: 'text', text: '위험분석 화면에서 테스트용 등기부를 골라 내려받아 올려 보세요.' },
       { kind: 'text', text: '주소는 파일 맨 위 도로명주소, 동·호는 비워 두기, 보증금은 1억 원' },
       { kind: 'warn', text: '※ 실제 등기부는 올리지 말아 주세요.' },
     ],

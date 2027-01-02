@@ -82,7 +82,7 @@ export function TestGuide({ titleId }: { titleId: string }) {
             <div>
               <p className="m-0 mb-1 font-bold">1. 파일 올리기</p>
               <p className="m-0 leading-relaxed text-mute break-keep">
-                나눠 드린 테스트용 등기부를 올려 주세요.
+                위험분석 화면에서 테스트용 등기부를 골라 내려받아 올려 주세요.
               </p>
             </div>
             <div className="rounded-xl bg-coral-soft p-3.5">
