@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { ROUTES } from '@/constants/screens';
 import { useMe } from '@/features/auth/useMe';
-import { CrabAvatar } from '@/features/crab/CrabAvatar';
-import { SurveyLink } from '@/features/testMode/TestNotice';
+import { SurveyLink } from '@/features/testMode/SurveyLink';
 import { TestModeGate } from '@/features/testMode/TestModeGate';
 import { TestNoticePopup } from '@/features/testMode/TestNoticePopup';
+import { IS_TEST_MODE } from '@/features/testMode/testMode';
 import { ThemeSwitcher } from '@/features/theme/ThemeSwitcher';
 import { ICON_BUTTON_CLASS, Icon } from '@/components/ui/Icon';
 import { ClickRipple } from './ClickRipple';
@@ -34,7 +34,10 @@ const chatNavClass = ({ isActive }: { isActive: boolean }) =>
  */
 export function AppLayout() {
   const { isMember } = useMe();
+  const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // 외부 테스트 모드의 비회원 로그인 화면은 안내 블럭이 화면을 덮는다. 헤더도 누를 수 없게 막는다.
+  const isTestLocked = IS_TEST_MODE && !isMember && pathname === ROUTES.login;
   const closeMenu = () => setIsMenuOpen(false);
 
   useEffect(() => {
@@ -60,37 +63,39 @@ export function AppLayout() {
     </Link>
   );
 
-  const links = (
-    <>
-      <NavLink to={ROUTES.chat} className={chatNavClass} onClick={closeMenu}>
-        집게와 대화
-      </NavLink>
-      {TOOL_LINKS.map((link) => (
-        <NavLink key={link.to} to={link.to} className={navClass} onClick={closeMenu}>
-          {link.label}
-        </NavLink>
-      ))}
-    </>
+  const chatLink = (
+    <NavLink to={ROUTES.chat} className={chatNavClass} onClick={closeMenu}>
+      집게와 대화
+    </NavLink>
   );
+  const toolLinks = TOOL_LINKS.map((link) => (
+    <NavLink key={link.to} to={link.to} className={navClass} onClick={closeMenu}>
+      {link.label}
+    </NavLink>
+  ));
 
   return (
     <div className="relative isolate grid h-full grid-cols-1 grid-rows-[auto_minmax(0,1fr)]">
       <SeaBackground />
       <ClickRipple />
       <ScrollIndicator />
-      <header className="relative z-30 px-[clamp(8px,2vw,28px)] pt-[clamp(8px,1.4vw,18px)]">
+      <header
+        inert={isTestLocked}
+        className="relative z-30 px-[clamp(8px,2vw,28px)] pt-[clamp(8px,1.4vw,18px)]"
+      >
         <div className="glass flex items-center gap-3 rounded-[18px] py-1.5 pr-1.5 pl-3 shadow-[0_8px_30px_-12px_rgb(60_30_10/0.18)]">
           <Link
             to={ROUTES.main}
             onClick={closeMenu}
-            className="flex flex-none items-center gap-2 text-[19px] font-extrabold tracking-tight"
+            className="flex min-h-10 flex-none items-center px-1 text-[19px] font-extrabold tracking-tight"
             aria-label="집게 홈"
           >
-            <CrabAvatar size={34} />
             <span aria-hidden="true">집게</span>
           </Link>
+          {/* 넓은 화면: 왼쪽 로고 옆에 집게와 대화, 가운데에 도구 메뉴 */}
+          <div className="flex-none max-lg:hidden">{chatLink}</div>
           <nav className="mx-auto flex items-center gap-1 max-lg:hidden" aria-label="주요 메뉴">
-            {links}
+            {toolLinks}
           </nav>
           <div className="flex flex-none items-center gap-2 max-lg:hidden">
             <ThemeSwitcher />
@@ -114,7 +119,8 @@ export function AppLayout() {
             className="glass-strong jg-fade absolute inset-x-[clamp(8px,2vw,28px)] top-full mt-2 flex flex-col gap-1 rounded-[18px] p-3 shadow-[0_20px_40px_-12px_rgb(0_30_40/0.25)] lg:hidden"
           >
             <nav className="flex flex-col gap-1" aria-label="주요 메뉴">
-              {links}
+              {chatLink}
+              {toolLinks}
             </nav>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-glass-line pt-3">
               <ThemeSwitcher />

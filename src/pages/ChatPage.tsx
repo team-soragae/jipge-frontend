@@ -31,6 +31,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { MEDIA, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useMe } from '@/features/auth/useMe';
 import { IS_TEST_MODE } from '@/features/testMode/testMode';
+import { TEST_GUIDE_SPACE, TestCrabGuide } from '@/features/testMode/TestCrabGuide';
 import { CardPanel } from '@/features/chat/CardPanel';
 import {
   createConversation,
@@ -565,16 +566,24 @@ export function ChatPage() {
   const cardPanel = (
     <CardPanel cards={cards} isMember={isMember} canPin={!isBusy && conversationId !== null} />
   );
-  const crab = (
+  const crabSize = isMd ? 84 : 42;
+  const crabFigure = (
     <Crab
       ref={crabRef}
-      size={isMd ? 84 : 42}
+      size={crabSize}
       mood={crabMood}
       hold={null}
       reaction={crabReact}
       className={isMd ? '-mb-1 flex-none' : 'flex-none'}
     />
   );
+  // 외부 테스트 기간에는 소라게가 입력칸 위에 체크리스트를 말한다(폰도 입력칸 왼쪽으로 내려온다).
+  const crab = IS_TEST_MODE ? (
+    <TestCrabGuide crabSize={crabSize}>{crabFigure}</TestCrabGuide>
+  ) : (
+    crabFigure
+  );
+  const isCrabInInput = isMd || IS_TEST_MODE;
 
   return (
     <div className="grid h-full grid-cols-1 gap-3.5 p-[clamp(8px,1.2vw,14px)] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[270px_minmax(0,1fr)_330px]">
@@ -593,7 +602,7 @@ export function ChatPage() {
               <Icon name="list" />
             </button>
           )}
-          {!isMd && crab}
+          {!isCrabInInput && crab}
           <b className="min-w-0 flex-1 truncate text-[15px] md:text-base">
             {title ?? messages[0]?.content.slice(0, 24) ?? '새 대화'}
           </b>
@@ -631,7 +640,11 @@ export function ChatPage() {
         {/* GPT처럼 입력 영역이 대화 위에 떠 있다. 대화는 입력 상자 밑으로 지나가며 흐려진다(.jg-under-input). */}
         <div
           className="relative min-h-0"
-          style={{ '--chat-input-h': `${inputAreaHeight}px` } as CSSProperties}
+          style={
+            {
+              '--chat-input-h': `${inputAreaHeight + (IS_TEST_MODE ? TEST_GUIDE_SPACE : 0)}px`,
+            } as CSSProperties
+          }
         >
           <div
             ref={scrollRef}
@@ -691,8 +704,8 @@ export function ChatPage() {
             onSubmit={handleSubmit}
             className="pointer-events-none absolute inset-x-0 bottom-0 px-2.5 pt-1 pb-2.5 md:px-5 md:pb-4 [&>*]:pointer-events-auto"
           >
-            <div className="mx-auto flex max-w-[760px] items-end gap-2">
-              {isMd && crab}
+            <div className="relative mx-auto flex max-w-[760px] items-end gap-2">
+              {isCrabInInput && crab}
               {/* 입력 상자: 대화 영역과 확실히 나뉘게 불투명 바탕·둥근 테두리·그림자를 준다. */}
               <div className="flex min-w-0 flex-1 items-end gap-2 rounded-[28px] border border-line bg-surface py-2 pr-2 pl-5 shadow-[0_6px_24px_rgb(0_0_0/0.08)] transition-colors focus-within:border-coral">
                 <textarea
