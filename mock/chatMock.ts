@@ -377,7 +377,6 @@ async function streamTurn(res: ServerResponse, turnId: string, turn: PendingTurn
     send('status', { phase: scenario.card ? 'TOOL_RUNNING' : 'PLANNING', message: step });
     await wait(900);
   }
-  if (scenario.card) send('card', scenario.card);
   send('status', { phase: 'WRITING', message: '답변을 쓰고 있어요' });
   await wait(300);
 
@@ -391,6 +390,8 @@ async function streamTurn(res: ServerResponse, turnId: string, turn: PendingTurn
     send('token', { text: piece });
     await wait(45);
   }
+  // 서버처럼 글을 다 보낸 뒤 카드를 보낸다(화면도 글 아래에 그린다)
+  if (scenario.card) send('card', scenario.card);
 
   const assistant: MockMessage = {
     id: nextId('msg'),

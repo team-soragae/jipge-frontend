@@ -53,9 +53,6 @@ export function MessageList({ messages, streamingId = null, onRetry }: MessageLi
             <CrabAvatar size={40} className="-mt-1 size-9 flex-none md:size-10" />
             <div className="max-w-[88%] min-w-0">
               <div className="rounded-[20px] rounded-tl-md border border-glass-line bg-glass-2 px-4 py-3 leading-relaxed">
-                {m.components.map((c) => (
-                  <CardRenderer key={c.componentId} component={c} siblings={m.components} />
-                ))}
                 {m.content ? (
                   <p className="m-0 whitespace-pre-wrap">
                     <LinkifiedText text={m.content} />
@@ -63,6 +60,16 @@ export function MessageList({ messages, streamingId = null, onRetry }: MessageLi
                   </p>
                 ) : (
                   m.progressText && <p className="m-0 text-sm text-mute">{m.progressText}</p>
+                )}
+                {m.components.length > 0 && (
+                  // 답변을 먼저 읽고 카드를 보도록 글 아래에 그린다. 말풍선 끝이라 마지막 카드의 아래 여백은 뺀다
+                  <div
+                    className={`[&>*:last-child]:mb-0 ${m.content || m.progressText ? 'mt-3.5' : ''}`}
+                  >
+                    {m.components.map((c) => (
+                      <CardRenderer key={c.componentId} component={c} siblings={m.components} />
+                    ))}
+                  </div>
                 )}
                 {m.errorText && <p className="mt-2 mb-0 text-sm text-warn">{m.errorText}</p>}
                 {m.retry && onRetry && m.id === lastId && (
