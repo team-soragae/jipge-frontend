@@ -1,20 +1,6 @@
 import { seoulDistrictName } from '@/constants/seoulDistricts';
 import type { NoticeCardProps } from './cardProps';
-import { safeHttpUrl } from './cardFormat';
-
-/** 접수 상태 표시 문구. 값은 AI 서버 ApplicationStatus(UPCOMING·OPEN·CLOSED·ALWAYS_OPEN)다. */
-const NOTICE_STATUS_LABEL: Record<string, string> = {
-  UPCOMING: '접수 예정',
-  OPEN: '모집 중',
-  CLOSED: '접수 마감',
-  ALWAYS_OPEN: '상시 모집',
-};
-
-/** 모르는 값은 영어 코드를 보이지 않게 빼고, 한국어로 온 값은 그대로 둔다. */
-const statusLabel = (status?: string | null) => {
-  if (!status) return null;
-  return NOTICE_STATUS_LABEL[status] ?? (/^[A-Z_]+$/.test(status) ? null : status);
-};
+import { applyStatusLabel, safeHttpUrl } from './cardFormat';
 
 /**
  * 공공임대 공고(REQ-028·036). props 필드 이름은 [제안]이다(cardProps.ts NoticeItem 참고).
@@ -51,7 +37,7 @@ export function NoticeListCard({ props }: { props: NoticeCardProps }) {
               )}
             </div>
             <p className="mt-0.5 mb-0 text-[13px] text-mute">
-              {[seoulDistrictName(n.sigunguCode) ?? '서울 전체', period, statusLabel(n.status)]
+              {[seoulDistrictName(n.sigunguCode) ?? '서울 전체', period, applyStatusLabel(n.status)]
                 .filter(Boolean)
                 .join(' · ')}
             </p>

@@ -138,22 +138,92 @@ export const POLICY_PROPS: Json = {
     },
     {
       policyId: 'MOLIT_YOUTH_RENT',
-      policyName: '청년 월세 특별지원',
+      policyName: '국토부 청년월세 지원',
       status: 'NEED_MORE_INFO',
       conditions: [
-        {
-          conditionId: 'INCOME',
+        ...(
+          [
+            ['AGE', '만 19~34세', '만 27세'],
+            ['SEPARATE_HOUSEHOLD', '부모와 따로 사는 무주택 청년', '따로 거주'],
+            ['NO_HOUSE', '무주택자', '무주택'],
+            ['DEPOSIT', '임차보증금 5천만 원 이하', '1,000만 원'],
+            ['RENT', '월세 70만 원 이하', '55만 원'],
+          ] as const
+        ).map(([conditionId, criterionText, safeActual]) => ({
+          conditionId,
+          result: 'PASS',
+          reasonCode: `${conditionId}_OK`,
+          criterionText,
+          safeActual,
+          source: { title: '국토부 청년월세 지원 공고(합성)', page: 2 },
+        })),
+        ...(
+          [
+            ['YOUTH_ASSETS', '청년가구 재산 1억 2,200만 원 이하'],
+            ['LANDLORD_RELATION', '임대인이 부모 등 2촌 이내 혈족이 아님'],
+            ['CONTRACT_NAME', '본인 명의 계약'],
+            ['YOUTH_INCOME', '청년가구 소득 기준 중위소득 60% 이하'],
+            ['PARENT_INCOME', '원가구 소득 기준 중위소득 100% 이하'],
+            ['PARENT_ASSETS', '원가구 재산 4억 7천만 원 이하'],
+          ] as const
+        ).map(([conditionId, criterionText]) => ({
+          conditionId,
           result: 'UNKNOWN',
-          reasonCode: 'MISSING_INCOME',
-          criterionText: '기준 중위소득 60% 이하',
+          reasonCode: `MISSING_${conditionId}`,
+          criterionText,
           safeActual: null,
-          source: { title: '청년 월세 특별지원 안내(합성)', page: null },
-        },
+          source: { title: '국토부 청년월세 지원 공고(합성)', page: 3 },
+        })),
       ],
       benefit: { monthlyAmountKrw: 200000, maxMonths: 12, totalMaxKrw: 2400000 },
       costComparison: null,
+      notices: [
+        {
+          code: 'OTHER_SUPPORT_EXCLUDED',
+          severity: 'WARN',
+          message: '다른 월세 지원을 받고 있으면 중복으로 받을 수 없어요.',
+        },
+      ],
+      apply: {
+        url: 'https://www.bokjiro.go.kr',
+        applicationStatus: 'CLOSED',
+        periodText: '2026.3.30~5.29 (마감)',
+      },
+    },
+    {
+      policyId: 'SH_YOUTH_RENTAL',
+      policyName: 'SH 청년 매입임대',
+      status: 'INELIGIBLE',
+      conditions: [
+        {
+          conditionId: 'NO_HOUSE',
+          result: 'PASS',
+          reasonCode: 'NO_HOUSE_OK',
+          criterionText: '무주택자',
+          safeActual: '무주택',
+          source: { title: 'SH 청년 매입임대 공고(합성)', page: 1 },
+        },
+        {
+          conditionId: 'CAR',
+          result: 'FAIL',
+          reasonCode: 'CAR_VALUE_OVER',
+          criterionText: '자동차가액 3,708만 원 이하',
+          safeActual: '4,200만 원',
+          source: { title: 'SH 청년 매입임대 공고(합성)', page: 4 },
+        },
+        {
+          conditionId: 'YOUTH_INCOME',
+          result: 'UNKNOWN',
+          reasonCode: 'MISSING_YOUTH_INCOME',
+          criterionText: '소득 기준 중위소득 100% 이하',
+          safeActual: null,
+          source: { title: 'SH 청년 매입임대 공고(합성)', page: 4 },
+        },
+      ],
+      benefit: null,
+      costComparison: null,
       notices: [],
-      apply: { url: null, applicationStatus: null, periodText: null },
+      apply: { url: null, applicationStatus: 'OPEN', periodText: '2027.1.10~1.20' },
     },
   ],
   missingFields: [{ path: 'profile.income', label: '월 소득', requiredBy: ['MOLIT_YOUTH_RENT'] }],
