@@ -11,8 +11,6 @@ export interface ChecklistItem {
   id: string;
   label: string;
   lines: ChecklistLine[];
-  /** 말풍선 두 번째 줄(없으면 lines의 첫 줄) */
-  bubble?: string;
 }
 
 export const CHECKLIST_TITLE = '집게 테스트 체크리스트';
@@ -59,20 +57,6 @@ export const CHECKLIST: ChecklistItem[] = [
       { kind: 'example', text: '예) 오늘 날씨 어때? / 맛집 추천해 줘' },
       { kind: 'next', text: '→ 답할 수 없다고 잘 안내하는지 봐 주세요.' },
     ],
-  },
-  {
-    id: 'mypage',
-    label: '(선택) 마이페이지 써 보기',
-    lines: [
-      { kind: 'text', text: '희망 지역과 예산을 저장하고, 새 대화에서 동네를 추천받아 보세요.' },
-      { kind: 'next', text: '→ 저장한 내용을 AI가 알고 있는지 봐 주세요.' },
-    ],
-  },
-  {
-    id: 'survey',
-    label: '6. 설문 참여하기',
-    lines: [],
-    bubble: '다 해 봤으면 설문에 꼭 참여해 주세요.',
   },
 ];
 

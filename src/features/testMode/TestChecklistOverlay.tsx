@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import {
   CHECKLIST,
   CHECKLIST_LEAD,
@@ -9,7 +8,7 @@ import {
   type ChecklistLine,
   useChecklistDone,
 } from './testChecklist';
-import { TEST_SURVEY_URL } from './testMode';
+import { SurveyLink } from './SurveyLink';
 
 const LINE_CLASS: Record<ChecklistLine['kind'], string> = {
   example: 'text-ink',
@@ -96,15 +95,7 @@ export function TestChecklistOverlay({ onClose }: { onClose: () => void }) {
         </ul>
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <a
-            href={TEST_SURVEY_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] bg-coral px-4 font-bold whitespace-nowrap text-on-coral hover:brightness-95"
-          >
-            <Icon name="send" size={16} />
-            설문하러 가기
-          </a>
+          <SurveyLink />
           <Button onClick={onClose}>닫기</Button>
         </div>
       </div>

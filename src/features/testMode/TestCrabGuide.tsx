@@ -3,7 +3,7 @@ import { CHECKLIST, useChecklistDone } from './testChecklist';
 import { TestChecklistOverlay } from './TestChecklistOverlay';
 
 /** 말풍선이 바뀌는 간격 */
-const BUBBLE_MS = 2000;
+const BUBBLE_MS = 3000;
 
 /** 말풍선 자리. 채팅 목록 아래 여백에 더해서 마지막 메시지가 말풍선에 가리지 않게 한다. */
 export const TEST_GUIDE_SPACE = 104;
@@ -14,19 +14,19 @@ const INTRO: Bubble = {
   key: 'intro',
   head: '테스트 체크리스트',
   title: '이런 걸 테스트해 줘!',
-  sub: '나를 누르면 체크리스트 전체를 볼 수 있어.',
+  sub: '이 말풍선을 누르면 체크리스트 전체를 볼 수 있어.',
 };
 
 const ALL_DONE: Bubble = {
   key: 'all-done',
   head: '테스트 체크리스트',
   title: '다 해 봤구나, 고마워!',
-  sub: '설문에 꼭 참여해 주세요. 나를 누르면 설문으로 갈 수 있어.',
+  sub: '설문에 꼭 참여해 주세요. 이 말풍선을 누르면 설문으로 갈 수 있어.',
 };
 
 /**
  * 외부 테스트 모드의 채팅 소라게 안내. 소라게를 감싸고, 입력칸 줄 위에 체크리스트 말풍선을 2초마다 바꿔 띄운다.
- * 소라게나 말풍선을 누르면 체크리스트 전체 보기가 뜬다.
+ * 말풍선을 누르면 체크리스트 전체 보기가 뜬다. 소라게를 누르면 원래대로 인사·간지러움·어지러움 반응만 한다.
  * 말풍선은 가장 가까운 position 조상(채팅 입력 줄) 기준으로 그 위에 뜨므로, 입력칸을 가리지 않는다.
  */
 export function TestCrabGuide({ crabSize, children }: { crabSize: number; children: ReactNode }) {
@@ -43,7 +43,7 @@ export function TestCrabGuide({ crabSize, children }: { crabSize: number; childr
           key: item.id,
           head: `테스트 체크리스트 · 남은 ${todo.length}개`,
           title: item.label,
-          sub: item.bubble ?? item.lines[0]?.text ?? '',
+          sub: item.lines[0]?.text ?? '',
         })),
       ]
     : [ALL_DONE];
@@ -58,10 +58,7 @@ export function TestCrabGuide({ crabSize, children }: { crabSize: number; childr
 
   return (
     <>
-      {/* 소라게를 누르면(소라게 자체 반응과 함께) 전체 보기. 소라게가 클릭 전파를 막아서 capture로 받는다. */}
-      <div className="flex-none cursor-pointer" onClickCapture={() => setIsOpen(true)}>
-        {children}
-      </div>
+      {children}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
